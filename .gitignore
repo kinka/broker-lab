@@ -1,0 +1,17 @@
+# 本机工作区、依赖及私有配置
+.DS_Store
+.claude/
+.env*
+node_modules/
+
+# 本地资料、截图、独立验收与试玩记录不向 Pages 发布
+/research/
+/*验收*.md
+/3D版试玩与复测.md
+/学习手册.md
+/qa/*
+!/qa/*.cjs
+/qa/play.cjs
+/qa/check-data.cjs
+*.zip
+*.log
