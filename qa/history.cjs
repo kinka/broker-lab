@@ -129,6 +129,8 @@ assert.equal(says('fat',[],'小麦').act,'deny');assert.notEqual(says('fat',['ha
 assert.match(says('fat',['halt','trace'],'小麦').line,/^原因都查到了.*说不出口/);assert.match(says('fat',['report'],'小麦').line,/^交易所都知道了/);
 assert.match(says('margin',['verify','call'],'沈青').line,/清算所把话说明白了/);
 for(const id of Object.keys(H.cases)){const best=E.solve(H.start(id)).path;for(let i=1;i<best.length;i++)for(const v of E.table(id,'',best.slice(0,i))){assert(!/^又?过?了? ?\d+ 分钟/.test(v.line),`${id} ${best.slice(0,i)} ${v.name} 还在报时：${v.line}`);assert(v.name!=='沈青'||H.find(id,v.act).tag!=='stop','沈青不管机器')}}
+// 目标清单：开局都没办妥；最优走法全部办妥；没有欠账就没有漏项。
+for(const [id,c] of Object.entries(H.cases)){assert(H.goals(H.start(id)).every(g=>!g.ok),id);const g=H.goals(H.finish(H.play(id,'',E.solve(H.start(id)).path)));assert(g.every(x=>x.ok),id+JSON.stringify(g));assert(c.before.length===3&&c.then&&c.take&&c.stop)}
 // 每分钟的速率与实际推进一分钟的损失一致。
 for(const id of Object.keys(H.cases)){const s=H.start(id),w=H.step(s,'wait');if(H.cases[id].open(s.t))assert(w.loss>=H.burn(s)*(w.t-s.t)*.999,id);else assert.equal(H.burn(s),0)}
 // 分数账本：三种损失加起来等于总损失，四项加减等于总分；近路确实更省钱，却总分更低。
@@ -164,27 +166,45 @@ const {chromium}=require('playwright');
   const snap=async t=>{await p.screenshot({path:path.join(__dirname,`history-${width}-${t}.png`),fullPage:true});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),t+' 溢出')};
   const saved=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('broker-lab-history-v1')));
   await p.goto(site.home+'#game');await p.click('.history-door');await p.waitForSelector('.hall');await snap('hall');
-  await p.click('[data-case="fat"]');await p.waitForSelector('.council');await snap('start');
+  // 进场前先交代：出了什么事、你是谁、要做什么、怎么玩；刷新后仍在，按钮进场。
+  await p.click('[data-case="fat"]');await p.waitForSelector('.shot');await snap('brief');
+  // 开场是一次一屏的镜头，最后一屏交代要办的事；刷新后仍能进场。
+  let shots=0;while(await p.locator('[data-echo="beat"]').count()){await p.click('[data-echo="beat"]');shots++}
+  assert.equal(shots,5);assert.equal(await p.locator('.shot .aims li').count(),4);assert.match(await p.innerText('.shot'),/15:00 收盘/);
+  await p.reload();await p.click('[data-echo="skip"]');await p.click('[data-echo="enter"]');await p.waitForSelector('.war-bar');assert.equal(await p.locator('.hud .ok').count(),0);
+  // 点人只听话，不耗时间；画面上同时只有一句话；没点人时没有执行按钮。
+  assert.equal(await p.locator('.war-bar [data-echo="do"]').count(),0);const t0=await p.innerText('.hud time b');
+  await p.click('.say[data-who="阿诚"]');assert.equal(await p.locator('.war-bar [data-echo="do"]').count(),1);assert.equal(await p.innerText('.hud time b'),t0);await snap('start');
+  assert((await p.innerText('.war-stage')).replace(/\s/g,'').length<190,'首屏文字太多');
+  // 随时能重看开头，回来时局势不变。
+  await p.click('[data-echo="story"]');await p.waitForSelector('.comic');await p.click('[data-echo="skip"]');await p.click('[data-echo="enter"]');assert.equal(await p.innerText('.hud time b'),t0);
+  await p.click('.more summary');
   assert(!/否认“乌龙指”/.test(await p.innerText('#history')),'不应提前透露史实');
   await p.fill('#order-text','先停掉策略，查清原因，不要对冲');await p.press('#order-text','Enter');
   assert.match(await p.innerText('.heard'),/停用策略.*→.*查清/);await p.click('[data-echo="obey"]');
-  same((await saved()).run.plan,['halt','trace']);
+  same((await saved()).run.plan,['halt','trace']);assert.equal(await p.locator('.hud .ok').count(),1);
   await p.click('[data-echo="hint"]');assert.match(await p.innerText('#history'),/搜索了剩余/);
   await p.reload();same((await saved()).run.plan,['halt','trace']);
-  await p.click('.all-acts summary');await p.click('.all-acts [data-act="hedge"]');assert.match(await p.innerText('.war-feed'),/留痕/);await snap('mid');
-  await p.click('[data-echo="end"]');await p.waitForSelector('.curve');await snap('end');
+  await p.click('.more summary');await p.click('.all-acts [data-act="hedge"]');assert(await p.locator('.war-stage.shaken').count(),'违规时画面应有反应');assert.match(await p.innerText('.war-feed'),/留痕/);await snap('mid');
+  await p.click('[data-echo="end"]');await p.waitForSelector('.versus');await snap('end');assert.match(await p.innerText('.versus'),/办妥 \d\/4[^]*违规[^]*5\.23 亿元/);await p.click('.deep summary');await p.waitForSelector('.curve');
   assert.equal((await saved()).best.fat,undefined,'问过参谋不计最好成绩');
   assert.equal(await p.locator('.war-feed .fact').count(),5);
-  await p.click('.war-desk a[href^="#lesson/"]');await p.click('.reader-top a');await p.waitForSelector('.curve');
-  await p.click('[data-echo="begin"]');await p.waitForSelector('.council');assert.match(await p.innerText('.director'),/变奏/);assert((await saved()).run.twist);await snap('twist');
+  await p.click('.war-desk a[href^="#lesson/"]');await p.click('.reader-top a');await p.waitForSelector('.versus');
+  await p.click('[data-echo="begin"]');await p.waitForSelector('.war-bar');assert(await p.locator('.director').count());assert((await saved()).run.twist);await snap('twist');
   // 连等三次，有人不再开口；刷新后仍沉默；问一句才说，且不耗时间。
-  await p.click('.war-actions a[href="#history"]');await p.click('[data-case="margin"]');await p.waitForSelector('.war-hook');
-  await p.click('.all-acts summary');for(let i=0;i<3;i++)await p.click('.all-acts [data-act="wait"]');
-  const n=await p.locator('.council .quiet').count();assert(n>0,'应有人沉默');await snap('quiet');
-  const clock=await p.innerText('.war-head time'),who=await p.locator('.council .quiet').first().getAttribute('data-who');
-  await p.click(`.council .quiet[data-who="${who}"]`);assert.equal(await p.locator('.council .quiet').count(),n-1);
-  assert.equal(await p.innerText('.war-head time'),clock);assert.equal(await p.evaluate(()=>document.activeElement.dataset.who),who);
+  await p.click('.war-actions a[href="#history"]');await p.click('[data-case="margin"]');await p.click('[data-echo="skip"]');await p.click('[data-echo="enter"]');await p.waitForSelector('.war-bar');
+  await p.click('.more summary');for(let i=0;i<3;i++)await p.click('.all-acts [data-act="wait"]');
+  const n=await p.locator('.say.quiet').count();assert(n>0,'应有人沉默');await snap('quiet');
+  const clock=await p.innerText('.hud time b'),who=await p.locator('.say.quiet').first().getAttribute('data-who');
+  await p.click(`.say.quiet[data-who="${who}"]`);assert.equal(await p.locator('.say.quiet').count(),n-1);
+  assert.equal(await p.innerText('.hud time b'),clock);assert.equal(await p.evaluate(()=>document.activeElement.dataset.who),who);assert.equal(await p.locator('.war-bar [data-echo="do"]').count(),1);
   await p.evaluate(()=>localStorage.setItem('broker-lab-history-v1','{"run":{"id":"fat","twist":"x","plan":["boom"]},"profile":null}'));
   await p.reload();await p.waitForSelector('.hall');
+  // 没有 3D 时仍能完整操作。
+  const flat=await p.context().browser().newPage({viewport:{width,height:930},offline:true,colorScheme});await site.open(flat);flat.setDefaultTimeout(6000);
+  await flat.addInitScript(()=>{const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,...a){return /webgl/.test(t)?null:g.call(this,t,...a)}});
+  await flat.goto(site.home+'#history');await flat.click('[data-case="margin"]');await flat.click('[data-echo="skip"]');await flat.click('[data-echo="enter"]');
+  assert.equal(await flat.locator('.flat').count(),1);for(const who of ['阿诚','沈青','林宁'])await flat.click(`.say[data-who="${who}"]`);
+  await flat.click('.war-bar [data-echo="do"]');await flat.waitForSelector('.hud .ok');await flat.close();
   same(errors,[]);console.log('PASS',width,colorScheme,'下令、参谋、违规、终局曲线、续玩、导演变奏与坏档恢复');await p.close();
 }}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});

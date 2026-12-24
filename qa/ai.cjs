@@ -27,10 +27,10 @@ const assert=require('node:assert/strict'),http=require('node:http'),path=requir
     const {chromium}=require('playwright');const b=await chromium.launch({channel:'chrome'});
     try{
       const p=await b.newPage({viewport:{width:1280,height:900}});p.setDefaultTimeout(6000);p.on('dialog',d=>d.accept());const errors=[];p.on('pageerror',e=>errors.push(e.message));
-      await p.goto(at+'/#history');await p.click('[data-case="fat"]');await p.getByText('Claude 在听').waitFor();
+      await p.goto(at+'/#history');await p.click('[data-case="fat"]');await p.click('[data-echo="skip"]');await p.click('[data-echo="enter"]');await p.click('.more summary');await p.getByText('Claude 在听').waitFor();
       await p.fill('#order-text','拔线');await p.press('#order-text','Enter');await p.waitForSelector('[data-echo="obey"]');
       assert.match(await p.innerText('.heard'),/<b>收到<\/b>/,'模型文字必须转义');
-      await p.click('[data-echo="obey"]');await p.click('[data-echo="end"]');await p.click('[data-echo="debrief"]');await p.waitForSelector('.letter');assert.deepEqual(errors,[]);
+      await p.click('[data-echo="obey"]');await p.click('[data-echo="end"]');await p.click('.deep summary');await p.click('[data-echo="debrief"]');await p.waitForSelector('.letter');assert.deepEqual(errors,[]);
     }finally{await b.close()}
     console.log('PASS 本机限制、文件白名单、来源校验、无效输入、未来史实隔离、模型提议过滤与页面联动');
   }finally{s.close();off.close();s.closeAllConnections();off.closeAllConnections()}

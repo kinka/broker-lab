@@ -103,6 +103,7 @@ function render() {
   officeUI.stop();
   main.innerHTML=body;
   if(r==='game')dutyGame.mount();
+  if(r==='history')historyGame.mount();
   document.title=`${lesson?.name || (r==='history'?'历史现场':r==='lab'?labs[key].title:nav[section]) || '资料与口径'} · 券商业务实验室`;
   if (r==='lab') simulate();
   if (lesson) learnButtons();

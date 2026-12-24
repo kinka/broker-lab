@@ -42,16 +42,16 @@ const {chromium}=require('playwright');
   const snap=async t=>{await p.screenshot({path:path.join(__dirname,`bonds-${width}-${t}.png`),fullPage:true});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),t+' 溢出')};
   const click=c=>p.click(`[data-game="${c}"]`),choose=async(id,i)=>{await require('./select-job.cjs')(p,id);await p.click(`[data-id="${id}"][data-choice="${i}"]`)};
   // 在光大现场否认传闻，小麦会在值班夜里提起。
-  await p.goto(pathToFileURL(path.join(root,'index.html')).href+'#history');await p.click('[data-case="fat"]');await p.waitForSelector('.council');
-  assert.equal(await p.locator('.murmur').count(),0,'初次见面不应有旧事');
-  await p.click('.all-acts summary');await p.click('.all-acts [data-act="deny"]');await p.click('[data-echo="end"]');await p.waitForSelector('.curve');
+  await p.goto(pathToFileURL(path.join(root,'index.html')).href+'#history');await p.click('[data-case="fat"]');await p.click('[data-echo="skip"]');await p.click('[data-echo="enter"]');await p.waitForSelector('.war-bar');
+  assert.match(await p.innerText('.war-bar'),/大家都看着你/,'初次见面不应有旧事');
+  await p.click('.more summary');await p.click('.all-acts [data-act="deny"]');await p.click('[data-echo="end"]');await p.waitForSelector('.versus');
   await p.click('nav a[href="#game"]');await p.click('[data-mode="0"]');await choose('fund',1);await click('commit');
   assert.match(await p.innerText('.murmur'),/小麦[\s\S]*七十二亿的回车键/);assert(await p.locator('.murmur').isVisible());await snap('night');
   for(let i=1;i<5;i++){await click('next');await click('commit')}
   assert.match(await p.innerText('.murmur'),/林宁/);
   // 值班周的结局，会在下一次历史现场开场时被提起。
-  await p.goto(pathToFileURL(path.join(root,'index.html')).href+'#history');await p.click('[data-case="ghost"]');await p.waitForSelector('.council');
-  assert.match(await p.innerText('.murmur'),/阿诚[\s\S]*没人来机房/);await snap('opening');
+  await p.goto(pathToFileURL(path.join(root,'index.html')).href+'#history');await p.click('[data-case="ghost"]');await p.click('[data-echo="skip"]');await p.click('[data-echo="enter"]');await p.waitForSelector('.war-bar');
+  assert.match(await p.innerText('.war-bar'),/阿诚[\s\S]*没人来机房/);await snap('opening');
   await p.click('.war-actions a[href="#history"]');await p.waitForSelector('.hall-mind');await p.click('[data-echo="forget"]');
   assert(!/也记得你/.test(await p.innerText('.hall-mind')));same(await p.evaluate(()=>JSON.parse(localStorage.getItem('broker-lab-bonds-v1'))),{past:{},week:{}});
   assert(await p.evaluate(()=>localStorage.getItem('broker-lab-game-v1')),'忘记不应删除值班存档');

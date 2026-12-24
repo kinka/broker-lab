@@ -160,6 +160,12 @@ const officeUI=(()=>{
     mount(state);
     if(listOnly&&!failed){document.querySelector('[data-camera="toggle"]').onclick=()=>{listOnly=false;state.redraw()}}
   }
+  // 历史现场借用同一层楼；没有 3D 时返回 null，由调用方改用平面布局。
+  function borrow(){
+    if(!failed&&!world){try{if(!window.THREE)throw Error('未加载 3D 组件');world=tradingFloor.create(window.THREE)}catch{failed=true}}
+    return failed?null:world;
+  }
+  function lost(){failed=true}
   function picked(id){active=tradingFloor.jobRoom[id]}
-  return {show,stop,picked};
+  return {show,stop,picked,borrow,lost};
 })();

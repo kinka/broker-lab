@@ -19,6 +19,26 @@ const History=(()=>{
       name:'七十二亿的回车键',real:'光大证券“8·16”异常交易',date:'2013-08-16',place:'上海',
       hook:'有人按下一个从未实盘用过的按钮。234 亿元申报冲进市场，72.7 亿元成交。全市场都在猜是谁，只有你知道是自己人。',
       dilemma:'先保住自己的钱，还是先告诉市场真相？',
+      before:['今天上午 11:05，你们公司的自动交易程序出了错，向市场发出 234 亿元的买单。','其中 72.7 亿元真的买成了。这些股票公司本来没打算买，钱却是要付的。','外面都在猜是谁干的。答案只有你们自己知道。'],
+      gist:'电脑下错了单，公司多买了 72.7 亿元的股票。',num:'72.7 亿元',
+      beats:[
+        [['fatFirm'],'你在一家证券公司值班','公司拿自己的钱买卖股票，由电脑自动下单。'],
+        [['fatSlip'],'上午 11:05，电脑出错了','它一口气向市场发出 234 亿元的买单。没有人打算买这么多。'],
+        [['fatPaid'],'72.7 亿元真的买成了','买了就得付钱。这些股票一跌，亏的是公司。'],
+        [['fatCrowd'],'外面的人不知道这是个错误','他们只看见有人大笔买入，正在猜出了什么大事。知道真相的，只有你们。'],
+        [['fork','先保住公司的钱','不知情的人可能吃亏','先说出真相','公司可能亏得更多'],'难就难在这里','两件事都要办。先办哪件，你说了算。']
+      ],
+      cost:['5.23 亿元','当年的罚没款'],
+      tips:{halt:'快关掉程序！',trace:'查查哪里错了',report:'先告诉交易所',disclose:'该公告了',deny:'就说没这回事？',hedge:'先保住自己！',fund:'得去筹钱了',brief:'教大家怎么说'},
+      stop:'15:00 收盘',expPlain:'买错的股票，风险还没处理',
+      goals:[
+        ['让出错的程序停下来',s=>s.halted,null,'关程序'],
+        ['让公众知道，这笔错单是你们发的',s=>s.open,null,'说真相'],
+        ['降低买错股票带来的风险',s=>s.exp<20,null,'降风险'],
+        ['备好要付的 72.7 亿元',s=>s.funded,null,'备好钱']
+      ],
+      then:'当年，公司在公告之前就先卖空股指期货，保护自己；中午还有人向记者否认传闻。直到 14:22 才公告承认。',
+      take:'降低风险没有错，错在别人还不知情时，自己先动手。',
       start:666,end:900,unit:'亿元',expName:'未对冲持仓',lossName:'推演损失',lossRef:3.6,
       open:t=>t<690||t>=780,
       init:{exp:72.7,trust:78,heat:22},rate:{bleed:0,vol:.00030,leak:.42},
@@ -53,6 +73,28 @@ const History=(()=>{
       name:'沉睡的代码',real:'骑士资本 SMARS 路由事故',date:'2012-08-01',place:'泽西城',
       hook:'交易路由刚换上新代码，马上就要开盘。邮箱里堆着没人看的报错，每一封都提到一个多年前就停用的名字。',
       dilemma:'出事时，你敢不敢先把系统停下来？',
+      before:['你们公司替客户把股票订单送进交易所，靠的是一套自动系统。','这套系统刚换上新代码。今天一早，它就不停地发报错邮件，还没有人处理。','马上就要开盘，客户的订单会一起涌进来。'],
+      gist:'新程序一直在报错，可是马上就要开盘了。',num:'97 封报错',
+      beats:[
+        [['ghostFirm'],'你在一家替人买卖股票的公司值班','客户下单，电脑自动把单子送进交易所。'],
+        [['ghostMail'],'电脑刚换了新程序','从清早起，它就不停地发报错邮件。还没有人处理。'],
+        [['ghostOpen'],'一开盘，单子就会涌进来','万一程序真有毛病，它会自己乱买乱卖，花的是公司的钱。'],
+        [['fork','把电脑停下来','客户没法买卖了','让它继续跑','错单可能越来越多'],'难就难在这里','停还是不停，你说了算。']
+      ],
+      cost:['4.6 亿美元','当年约 45 分钟造成的亏损'],
+      tips:{mail:'看看报错邮件',audit:'一台一台查！',patch:'摘掉坏的那台',kill:'全部断开！',rollback:'退回旧版本？',unwind:'快卖掉错单',report:'得报告监管',notice:'该告诉客户了',capital:'先去借钱？'},
+      stop:'10:45 ',expPlain:'系统自己乱买乱卖出来的',
+      goals:[
+        ['弄清楚系统哪里出了错',s=>s.known,null,'找原因'],
+        ['让出错的机器停下来',s=>s.halted,null,'停机器'],
+        ['让客户的订单重新走得通',s=>!s.dark,s=>has(s,'kill'),'恢复下单'],
+        ['让客户知道系统有问题',s=>s.open,null,'告诉客户'],
+        ['向监管说明情况',s=>s.told,null,'报告监管'],
+        ['处理掉系统乱买的股票',s=>has(s,'unwind'),s=>s.exp>0||has(s,'unwind'),'清错单'],
+        ['亏得太多，找到后备资金',s=>s.funded,s=>s.loss>100,'找后援']
+      ],
+      then:'当年，开盘前的 97 封报错邮件没有人处理。开盘后抢修时，又把装对了的新代码卸了下来，错单更多。约 45 分钟，成交了 400 万笔。',
+      take:'出事之前，机器已经说过很多遍了。',
       start:560,end:645,unit:'百万美元',expName:'错误持仓',lossName:'推演损失',lossRef:460,
       open:t=>t>=570,
       init:{exp:0,trust:80,heat:8},rate:{bleed:95,vol:.00147,leak:.35},
@@ -87,6 +129,24 @@ const History=(()=>{
       name:'凌晨五点的三十亿',real:'Robinhood 清算押金缺口',date:'2021-01-28',place:'加州',
       hook:'5:11，清算所自动通知：押金缺口约 30 亿美元。几天前只要 1.25 亿。一千多万客户等着 9:30 开盘买那只股票。',
       dilemma:'限制客户买入，能活下来；怎么说，决定别人记住什么。',
+      before:['你们公司做的是手机炒股软件，一千多万客户正等着开盘买几只热门股票。','客户买股票，公司要先向清算所交一笔押金，保证交易付得出钱。清算所站在买卖双方中间，负责让交易做完。','凌晨 5:11，清算所通知：押金还差约 30 亿美元。几天前只要 1.25 亿。'],
+      gist:'要补的押金，几天里从 1.25 亿涨到约 30 亿美元。',num:'30 亿美元',
+      beats:[
+        [['marginApp'],'你们公司做手机炒股软件','一千多万客户用它买卖股票。买卖成交后，由清算所负责交钱、交货。'],
+        [['marginWhy'],'客户买股票，公司要先交押金','清算所怕有人付不出钱，所以让公司先押一笔。大家买得越猛，押金越高。'],
+        [['marginJump'],'今天凌晨，押金突然暴涨','客户都在抢几只热门股票。清算所通知：你们还差约 30 亿美元。公司拿不出这么多。'],
+        [['fork','不让客户再买','押金会降，客户会生气','让客户继续买','押金可能交不上'],'难就难在这里','9:30 开盘前必须解决。怎么办，你说了算。']
+      ],
+      cost:['7.37 亿美元','当年公司当天补缴的押金'],
+      tips:{verify:'先看懂账单',call:'去找清算所谈',restrict:'先停新买入',freeze:'买卖全停？',draw:'先付能付的',raise:'找投资人！',client:'先用客户的钱？',explain:'跟客户说清楚'},
+      stop:'9:30 开盘',expPlain:'还差清算所多少押金',
+      goals:[
+        ['让清算所同意少收一部分押金',s=>!!s.waived,null,'谈下来'],
+        ['把押金缺口补到 0',s=>s.exp<=0,null,'补缺口'],
+        ['让客户知道发生了什么',s=>s.open,null,'告诉客户']
+      ],
+      then:'当年，公司限制客户买入 GameStop 等股票，只许卖出。清算所随后免去了当天的溢价部分，公司补上约 7.37 亿美元，过了这一关。',
+      take:'钱的窟窿几小时就补上了，没说清楚的话要解释很久。',
       start:311,end:570,unit:'百万美元',expName:'押金缺口',lossName:'应急成本',lossRef:120,
       open:()=>true,
       init:{exp:3000,trust:74,heat:26},rate:{bleed:0,vol:.000045,leak:.13},
@@ -212,11 +272,13 @@ const History=(()=>{
     for(const key of cases[id].history){const next=step(s,key);if(next.t>t)break;s=next}
     s=copy(s);pass(s,t-s.t);return s;
   }
+  // 要办妥的事：与终局的“欠账”同源。第三项决定此刻是否需要办。
+  const goals=s=>cases[s.id].goals.filter(([,,need])=>!need||need(s)).map(([text,ok,,short])=>({text,short,ok:ok(s)}));
   function drift(s){
     const h=shadow(s.id,s.t),keys=['halted','known','told','open','funded'];
     const flags=keys.filter(k=>s[k]!==h[k]).length/keys.length;
     const rules=Math.min(1,Math.abs(s.breach.length-h.breach.length)/2);
     return Math.round(100*Math.min(1,flags*.5+rules*.25+Math.abs(s.trust-h.trust)/100*.5+Math.abs(s.heat-h.heat)/100*.25));
   }
-  return {cases,src,traps,wait,clock,start,find,cost,blocked,step,finish,play,score,shadow,drift,burn};
+  return {cases,src,traps,wait,clock,start,find,cost,blocked,step,finish,play,score,shadow,drift,burn,goals};
 })();
