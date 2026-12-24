@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
-const {pathToFileURL}=require('node:url');
+const site=require('./site.cjs');
 const root=path.resolve(__dirname,'..');
 const D=vm.runInNewContext(fs.readFileSync(path.join(root,'duty.js'),'utf8')+';Duty');
 const s=D.scenario(0),cold=D.scenario(1);
@@ -31,12 +31,12 @@ const {chromium}=require('playwright');
 (async()=>{
  const b=await chromium.launch({channel:'chrome'});
  try{for(const [width,theme] of [[1440,'light'],[390,'dark']]){
-  const p=await b.newPage({viewport:{width,height:930},offline:true,colorScheme:theme,reducedMotion:'reduce'});p.setDefaultTimeout(3600);
-  const errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('request',r=>{if(r.url().startsWith('http'))errors.push(r.url())});p.on('dialog',d=>d.accept());
+  const p=await b.newPage({viewport:{width,height:930},offline:true,colorScheme:theme,reducedMotion:'reduce'});await site.open(p);p.setDefaultTimeout(3600);
+  const errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('request',r=>{if(site.outside(r.url()))errors.push(r.url())});p.on('dialog',d=>d.accept());
   const click=cmd=>p.click(`[data-game="${cmd}"]`),choose=async(id,i)=>{await require('./select-job.cjs')(p,id);await p.click(`[data-id="${id}"][data-choice="${i}"]`)};
   const snap=async title=>{await p.evaluate(()=>window.scrollTo(0,0));await p.screenshot({path:path.join(__dirname,`game-${width}-${title}.png`),fullPage:true});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),title+' 溢出')};
   const stored=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('broker-lab-game-v1')));
-  await p.goto(pathToFileURL(path.join(root,'index.html')).href);await p.click('nav a[href="#game"]');await p.waitForSelector('.shift-cover');await snap('menu');
+  await p.goto(site.home);await p.click('nav a[href="#game"]');await p.waitForSelector('.shift-cover');await snap('menu');
   await p.evaluate(()=>localStorage.setItem('broker-lab-progress-v1',JSON.stringify({learned:['wm-margin'],labs:{},answers:{}})));
   await p.click('[data-mode="0"]');await choose('loan',2);await choose('fund',1);assert(await p.isDisabled('[data-id="survey"][data-choice="1"]'));await p.reload();assert.equal(await p.getAttribute('[data-id="fund"][data-choice="1"]','aria-pressed'),'true');await snap('desk');
   for(let i=0;i<5;i++){

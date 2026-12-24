@@ -54,13 +54,30 @@ const Duty=(()=>{
       task('renew','机构','年度服务续签','派人核对本周执行证据并完成交付。若收盘时无遗留差错，计入 8 万服务贡献，下周到账；带差错交付会引发争议。',[skip('本周不接'),option('组织交付',2)],'ti-pb-institutional'),
       task('visit','零售','营业部回访','安排客户经理解释交收与基金确认记录。回访不改变账户余额。',[skip('不追加'),option('逐户回访')],'ops-account-kyc')];
   }
+  // 白话说明：只讲业务词是什么意思，不提示该不该做。
+  const plain={
+    loan:'融资是客户拿股票作担保，向券商借钱再买股票。借出去的是公司自己的现金。',
+    fund:'TA 是登记基金份额的系统。它发回的确认文件，要和销售页面上的份额对得上。',
+    survey:'承销是帮企业卖新股。卖不完、要由券商自己买下的那部分，叫余股。',
+    patch:'报盘通道负责把委托送去交易所，再把成交结果带回来。备用链路是主线出问题时走的另一条。',
+    issue:'包销是答应把卖不掉的新股买下来。联合承销就是和别家各担一半。',
+    reserve:'拆借是向同业短期借钱，到期还本付息。',
+    feed:'委托是客户下的单；成交回报是交易所告诉你这一单成没成。',
+    fix:'份额映射是两套系统之间的对照表，缺一行，客户就看不到自己的份额。',
+    limit:'压力测试是假设股价大跌，看客户押的股票还够不够还钱。',
+    pb:'算法执行是让程序把大单拆小慢慢买卖。客户想知道这样到底花了多少成本。',
+    repair:'每条成交回报都有序号，中间缺了号，就知道少了哪几条。',
+    review:'没卖出的股票也要按市价记盈亏。双源就是找两处独立的价格来对。',
+    check:'清算是在收市后算清每个人该付多少钱、该收多少股票。',
+    renew:'续签是客户决定下一年还要不要继续用你们的服务。'
+  };
   const issues={ta:'份额差异',feed:'回报积压',price:'估值待核',file:'文件待检'};
   function start(s){return {day:0,p:{},cash:1000,trust:s.trust,loan:0,debt:0,stock:0,receivable:0,fees:0,interest:0,cost:0,mark:0,errors:[],warnings:0,missing:0,reason:'',logs:[]}}
   function news(s,a){
     const p=a.p;
     return [
       '第一天值班。老周要额度，小林在等确认。手上只有三个班次，今天的决定会占用后几天的资源。',
-      `今天安排放款 ${amount(p,'loan')} 万。${p.survey?`访谈回报：余股需求预计 ${s.range.join('–')} 万。`:'投行的报价区间还很宽。'}现在决定要不要接这笔发行。`,
+      `${p.loan?`今天安排放款 ${amount(p,'loan')} 万。`:'老周的额度没有批，今天不用放款。'}${p.survey?`访谈回报：余股需求预计 ${s.range.join('–')} 万。`:'投行的报价区间还很宽。'}现在决定要不要接这笔发行。`,
       `配售落定：全额包销需 ${s.allot} 万，你方周四要付 ${s.allot*share(p)} 万。${!p.fund&&s.ta?'小林的份额确有差异！':'基金确认批次已核验。'}`,
       `今天是付款日。${p.issue?'承销报酬要到下周才变成现金。':''}${s.lag&&!p.patch&&!p.feed?'交易回报延迟，客服正在等回复。':'交易链路正常。'}`,
       `最后一班。${p.issue?`余股价格相对承接价${s.move>=0?'上涨':'下跌'} ${Math.abs(s.move)}%，没有卖出。`:''}先处理遗留，还是争取新业务？`
@@ -160,5 +177,5 @@ const Duty=(()=>{
     }
     return {state:a,plans:next,skipped};
   }
-  return {weeks,days,scenario,issues,start,tasks,news,commit,used,amount,share,profit,score,play,replay};
+  return {plain:id=>plain[id.replace(/\d+$/,'')]||'',weeks,days,scenario,issues,start,tasks,news,commit,used,amount,share,profit,score,play,replay};
 })();

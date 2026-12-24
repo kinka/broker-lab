@@ -9,6 +9,7 @@
 ## 从哪里开始
 
 - **[今晚能平吗？](https://kinka.github.io/broker-lab/#game)** 在虚构的澄川证券协调五个交易日。每天三个行动点，安排放款、承销、资金调度和业务排障。结算后可以只改一个决定，比较同一市场条件下的结果。支持四阶训练、自由剧本和清单模式。
+- **[历史现场](https://kinka.github.io/broker-lab/#history)** 在光大证券“8·16”、骑士资本 SMARS 事故和 Robinhood 押金缺口中值班。史实与你的选择在同一时钟上并行；同事各执一词，AI 导演按你的习惯挑选变奏（时限事先写明，错过会留下补不满的信任伤痕），终局用搜索指出哪一步错失了多少可能。阿诚、沈青、小麦和林宁也在五日值班里上班：你在一边做过的事，他们会在另一边提起；同一句劝告白说几遍，他们会沉默，等你来问。
 - **[零售客户旅程](https://kinka.github.io/broker-lab/#retail/1)** 跟着一位客户从获客、开户、入金走到退出，核对资金、持仓、手续费和在途款项。
 - **[业务地图](https://kinka.github.io/broker-lab/#map)** 从财报、业务条线、岗位、客户、产品、IT 系统、资金流和 AI 场景八个视角查阅 40 课。
 - **[推演实验](https://kinka.github.io/broker-lab/#lab/order)** 调整 A 股限价买入、融资买入、场外基金申赎、IPO 募资的假设参数，逐步核对账本。另有[情景练习](https://kinka.github.io/broker-lab/#quiz)和[术语表](https://kinka.github.io/broker-lab/#terms)。
@@ -25,7 +26,21 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 也可直接打开 `index.html`。页面和游戏资源随仓库提供，WebGL 2 不可用时自动回退清单。进度仅保存在当前浏览器的本地存储中，不会在本地文件、HTTP 地址和 GitHub Pages 之间自动同步。
 
+### 可选：接入 Claude
+
+离线版已包含搜索、习惯建模和中文指令理解。接入后，同事能听懂更自由的说法并当场回应，终局可请 Claude 写复盘信。模型只能提议合法行动，不能改动数字。需要 Node 20 以上：
+
+```sh
+cd ai && npm install
+ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+npm start        # http://127.0.0.1:8000/#history
+```
+
+服务只监听本机，调用按量计费；推演记录和你输入的指令会发送给 Anthropic。
+
 ## 材料与边界
+
+历史现场的事件经过取自证监会通报、SEC 行政令和 Robinhood 的国会书面证词，页面逐条附原文链接。时钟推进、信任、传闻、损失和得分均为推演参数，不是对当事机构的测算或评级。
 
 主营分类和分部收支取自广发证券公开披露的 [2025 年年度报告](https://static.cninfo.com.cn/finalpage/2026-03-31/1225060422.PDF)和 [2026 年半年度报告](https://static.cninfo.com.cn/finalpage/2026-08-29/1225532942.PDF)。网页通过链接打开报告，仓库不分发 PDF。直接用 `file://` 离线查阅页码时，需将这两份原文分别保存为 `research/2025.pdf` 和 `research/2026H1.pdf`。
 
@@ -44,6 +59,11 @@ node qa/routes.cjs
 node qa/study.cjs
 node qa/retail.cjs
 node qa/labs.cjs
+node qa/history.cjs
+node qa/bonds.cjs
+node qa/ai.cjs       # 使用假模型，不需要密钥
 ```
+
+直接双击 `index.html` 时，Chrome 偶尔会在操作后立刻刷新时读不到刚存的进度；经网站或本机服务打开没有出现这个问题。
 
 GitHub Pages 从 `main` 分支根目录发布。刷新及深链接使用 URL 片段，无需服务端路由。离线渲染使用 [Three.js r170](https://github.com/mrdoob/three.js/tree/r170)，见 [MIT 许可](vendor/three-LICENSE.txt)。

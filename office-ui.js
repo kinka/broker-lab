@@ -78,7 +78,9 @@ const officeUI=(()=>{
     }else if(night){
       const banner=find('.duty-night'),desk=find('.duty-desk');
       banner.before(deck);panel.append(banner,person,brief);
-      const receipt=desk.querySelector('.duty-receipt');panel.append(receipt);
+      const receipt=desk.querySelector('.duty-receipt'),voice=desk.querySelector('.murmur');
+      if(voice)panel.append(voice);
+      panel.append(receipt);
       const next=desk.querySelector('[data-game="next"]');
       if(next)panel.append(next);
       else panel.insertAdjacentHTML('beforeend','<button class="primary" data-camera="replay">复盘这一周 ↓</button>');

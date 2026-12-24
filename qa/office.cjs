@@ -1,15 +1,15 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const path=require('node:path');
-const {pathToFileURL}=require('node:url');
-const url=pathToFileURL(path.resolve(__dirname,'../index.html')).href+'#game';
+const site=require('./site.cjs');
+const url=site.home+'#game';
 (async()=>{
  const b=await chromium.launch({channel:'chrome'});
  try{
  for(const [width,disable] of [[1440,false],[390,false],[1024,true]]){
-  const p=await b.newPage({viewport:{width,height:width===390?850:960},offline:true,hasTouch:width===390,colorScheme:width===390?'dark':'light'});
+  const p=await b.newPage({viewport:{width,height:width===390?850:960},offline:true,hasTouch:width===390,colorScheme:width===390?'dark':'light'});await site.open(p);
   const errors=[];
-  p.on('pageerror',e=>errors.push(e.message));p.on('request',req=>{if(/^https?:/.test(req.url()))errors.push(req.url())});
+  p.on('pageerror',e=>errors.push(e.message));p.on('request',req=>{if(site.outside(req.url()))errors.push(req.url())});
   p.setDefaultTimeout(8000);
   if(disable)await p.addInitScript(()=>{const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(name,...args){return name.startsWith('webgl')?null:get.call(this,name,...args)}});
   const click=async sel=>{if(width===390)await p.locator(sel).first().tap();else await p.locator(sel).first().click()};

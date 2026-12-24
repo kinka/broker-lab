@@ -56,7 +56,7 @@ const loadHint=()=>empty('未读到课程。请确认 data.js 已放在 index.ht
 function render() {
   const [r,id]=current();
   const isLesson=r==='lesson'||r==='ai-lesson';
-  const section=r==='ai-lesson'?'ai':r==='lesson'?'map':r==='reclass'?'retail':r;
+  const section=r==='ai-lesson'?'ai':r==='lesson'?'map':r==='reclass'?'retail':r==='history'?'game':r;
   const lesson=isLesson?lessons.find(l=>l.id===id):null;
   const key=Object.hasOwn(labs,id)?id:'order';
   const lastLab=progress.last.split('/')[1];
@@ -95,6 +95,7 @@ function render() {
     body=retailPage(step);
   } else if (r==='map') body=Object.hasOwn(lenses,id)?atlasPage(id):mapPage();
   else if (r==='game') body=dutyGame.page();
+  else if (r==='history') body=historyGame.page(id);
   else if (r==='terms') body=termsPage();
   else if (r==='sources') body=sourcesPage();
   else if (r==='ai') body=aiPage();
@@ -102,7 +103,7 @@ function render() {
   officeUI.stop();
   main.innerHTML=body;
   if(r==='game')dutyGame.mount();
-  document.title=`${lesson?.name || (r==='lab'?labs[key].title:nav[section]) || '资料与口径'} · 券商业务实验室`;
+  document.title=`${lesson?.name || (r==='history'?'历史现场':r==='lab'?labs[key].title:nav[section]) || '资料与口径'} · 券商业务实验室`;
   if (r==='lab') simulate();
   if (lesson) learnButtons();
   if (lesson || r==='quiz') save();
@@ -148,6 +149,7 @@ function setThemeIcon() {
 }
 function init() {
   dutyGame.init();
+  historyGame.init();
   $('#refs').insertAdjacentHTML('afterbegin',icon('book'));
   setThemeIcon();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',setThemeIcon);
@@ -162,7 +164,7 @@ function init() {
     if (!button) return;
     const d=button.dataset;
     if (button.hash?.startsWith('#lesson/')) {
-      lessonOrigin=['map','retail','game'].includes(current()[0])?location.hash:'#map';
+      lessonOrigin=['map','retail','game','history'].includes(current()[0])?location.hash:'#map';
     }
     if (d.node) {
       const hash=`#map/${current()[1]}/${d.node}`;
@@ -409,7 +411,7 @@ function relatedLab(l) {
 }
 function lessonPage(l,fromAI) {
   const list=lessons.filter(x=>x.group===l.group), next=list[list.indexOf(l)+1];
-  const back=fromAI?'#ai':esc(lessonOrigin), label=fromAI?'返回 AI 场景':back==='#game'?'返回值班复盘':back.startsWith('#retail')?'返回零售专题':'返回业务地图';
+  const back=fromAI?'#ai':esc(lessonOrigin), label=fromAI?'返回 AI 场景':back==='#game'?'返回值班复盘':back.startsWith('#history')?'返回历史现场':back.startsWith('#retail')?'返回零售专题':'返回业务地图';
   const ai=l.ai;
   const labKey=relatedLab(l);
   return `<article class="reader">

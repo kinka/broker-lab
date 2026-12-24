@@ -50,6 +50,7 @@ const dutyGame=(()=>{
     const resume=slot&&D.play(D.scenario(slot.mode,slot.seed),slot.plans);
     return `<div class="shift-cover"><div><div class="shift-kicker">澄川证券　/　运营总值班 · 虚构模拟</div><h1>今晚能平吗？</h1><p>你有 1,000 万自有现金，五个交易日。<br>今天答应客户的事，几天后才会来敲门。</p></div>${skyline(true)}</div>
     <div class="shift-intro"><b>每天只有 3 个行动点。</b>决定谁先用钱、谁去核账。别让到期款落空，也别耗尽客户信任。${resume?btn('resume',`继续 · ${D.weeks[slot.mode][0]} / ${done(resume)?'复盘':D.days[resume.day-(slot.night?1:0)]}`,'primary'):''}</div>
+    <a class="history-door" href="#history"><span>历史现场</span><b>如果那天是你值班？三起真实事件，会记住你习惯的 AI 导演。</b><span>进入现场 ${icon('arrow',18)}</span></a>
     ${ladder()}<div class="shift-scenarios">${D.weeks.map(([name,type,desc],i)=>`<section><span class="shift-index">${pad(i+1)}　/　${type}</span><h2>${name}</h2><p>${desc}</p>${btn('start',`${i===3?'抽取新一周':'开始值班'} ${icon('arrow')}`,i===0?'primary':'secondary',`data-mode="${i}"`)}</section>`).join('')}</div>
     <p class="micro">建议先玩「暗流初现」。单人回合制 · 无倒计时 · 约 10–15 分钟。只有一个独立存档，开新局前会确认。</p>${rules()}`;
   }
@@ -118,7 +119,7 @@ const dutyGame=(()=>{
     const list=D.tasks(s,a),plan=slot.draft,ap=3-D.used(list,plan);
     return `<div class="dispatch"><div><b>${D.days[a.day]}　09:00</b><span>晨会消息</span></div><p>${D.news(s,a)}</p></div>
     <div class="duty-desk"><section><div class="section-h"><h2>今日排班</h2><span class="points" aria-live="polite">剩余 ${ap} / 3 点 ${'●'.repeat(ap)}${'○'.repeat(3-ap)}</span></div><p class="micro">点选方案，收班前可以改。点数不足时，先撤回其他安排。</p>
-    ${list.map(t=>`<article class="duty-job"><div><span>${t.dept}</span><h3>${t.title}</h3></div><p>${t.body}</p><div class="duty-actions" role="group" aria-label="${t.title}">${t.options.map((o,i)=>{
+    ${list.map(t=>`<article class="duty-job"><div><span>${t.dept}</span><h3>${t.title}</h3></div><p>${t.body}</p>${D.plain(t.id)?`<p class="micro">${D.plain(t.id)}</p>`:''}<div class="duty-actions" role="group" aria-label="${t.title}">${t.options.map((o,i)=>{
       const k=plan[t.id]||0;
       return btn('pick',`${o.label} <small>${costs(o.cost)}</small>`,'duty-pick',`data-id="${t.id}" data-choice="${i}" aria-pressed="${k===i}" ${o.cost>ap+t.options[k].cost?'disabled':''}`);
     }).join('')}</div>${slot.rank===4?'':`<div class="impact" aria-live="polite">${consequence(t,a)}</div>`}</article>`).join('')}</section>
@@ -138,13 +139,17 @@ const dutyGame=(()=>{
     if(s.lag)lines.push(['周一 → 周四','回报链路',p.patch||p.feed?'提前处理了压测信号，周四有备线保障。':a.missing?'支付失败，本次模拟终止。':p.repair?'周初没演练，周四用两个行动点补回成交记录。':'未处理回报积压。交易状态不明不代表没有成交。']);
     return `<section class="trace"><h2>沿时间倒查</h2><ol>${lines.map(([day,label,text])=>`<li><small>${day}</small><b>${label}</b><p>${text}</p></li>`).join('')}</ol></section>`;
   }
+  function voice(s){
+    const v=Bonds.night(s,slot.plans);
+    return v?`<p class="murmur"><b>${v.name}</b>${v.line}${v.echo?`<span>${v.echo}</span>`:''}</p>`:'';
+  }
   function receipt(s,a){
     const log=a.logs.at(-1),end=done(a),d=a.day-1;
     const title=a.reason|| (log.warning?'钱付出去了，缓冲不够了':end?'本周交班成功':'今日账已核对');
     const labels=D.tasks(s,D.play(s,slot.plans.slice(0,d))).map(t=>`${t.id.startsWith('close_')?D.issues[t.id.slice(6)]:t.dept}：${t.options[a.p[t.id]||0].label}`);
     const causes=[['wm-margin','为什么担保品不能拿来付款？'],['ib-equity-a','包销余股与承销收入怎么区分？'],['ops-treasury-liquidity','司库怎么安排到期款？'],['wm-product-sales','扣款和 TA 确认是同一件事吗？'],['ops-clearing','回报少了一条能直接重发吗？']];
     return `<div class="duty-night"><div><div class="shift-kicker">${D.days[d]}　18:30　/　结算回执</div><h2>${title}</h2><p>自有现金 ${money(log.opening)} → ${money(a.cash)}　·　信任变化 ${signed(log.delta)}</p></div>${skyline(true)}</div>
-    <div class="duty-desk"><section><h2>${D.days[d]}的决定</h2><p class="micro">${labels.join('　/　')}</p><ul class="duty-receipt">${log.events.map(e=>`<li>${e}</li>`).join('')}</ul>
+    <div class="duty-desk"><section><h2>${D.days[d]}的决定</h2><p class="micro">${labels.join('　/　')}</p>${voice(s)}<ul class="duty-receipt">${log.events.map(e=>`<li>${e}</li>`).join('')}</ul>
     ${end?grade(a):btn('next',`接班 · ${D.days[a.day]} ${icon('arrow')}`,'primary big')}
     </section><aside>${balance(a)}${historyList(a)}${end?`<div class="actions">${btn('again','同一周重开')}${btn('menu','换一周','text-link')}</div>`:'<p class="micro">每晚只结算一次。收班不改变下周的到账日。</p>'}</aside></div>
     ${end?`${trace(s,a)}<section class="postmortem"><div class="section-h"><h2>改一步重演</h2><small>锁定行情与事件，只替换一个决定</small></div>${replayForm(s)}<div id="replay-result" aria-live="polite">${comparison(a)}</div></section>
@@ -233,6 +238,7 @@ const dutyGame=(()=>{
         D.commit(s,a,slot.draft);
         slot.plans.push(slot.draft);slot.draft={};slot.night=true;
         Ladder.settle(slot);
+        Bonds.afterWeek(s,D.play(s,slot.plans));
       }else if(cmd==='next'&&slot.night&&!done(a))slot.night=false;
       else if(cmd==='fork'){
         const value=$('#duty-fork').value,[d,task,k]=value.split(':');
@@ -242,7 +248,7 @@ const dutyGame=(()=>{
       }else if(cmd==='adopt'&&preview&&allowAdopt(preview.state)){
         slot.plans=preview.plans;slot.night=!!done(preview.state);slot.changed=true;
         if(slot.rank===4)slot.practice=true;
-        Ladder.settle(slot);preview=null;
+        Ladder.settle(slot);Bonds.afterWeek(s,preview.state);preview=null;
       }
     }
     if(slot)saveSlot();

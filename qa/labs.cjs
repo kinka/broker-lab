@@ -1,11 +1,11 @@
 const { chromium }=require('playwright');
-const path=require('node:path'), {pathToFileURL}=require('node:url'), assert=require('node:assert/strict');
-const app=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
+const path=require('node:path'),site=require('./site.cjs'), assert=require('node:assert/strict');
+const app=site.home;
 (async()=>{
  const b=await chromium.launch({channel:'chrome'});
  try {
  for(const w of [1440,390]) {
- const p=await b.newPage({offline:true,viewport:{width:w,height:w>500?960:844},reducedMotion:'reduce'});p.setDefaultTimeout(3000);
+ const p=await b.newPage({offline:true,viewport:{width:w,height:w>500?960:844},reducedMotion:'reduce'});await site.open(p);p.setDefaultTimeout(3000);
  const errors=[];p.on('pageerror',e=>errors.push(e.message));
  const results={};
  const expand=async()=>{await p.waitForSelector('.settings summary');if(!await p.locator('.settings').evaluate(x=>x.open))await p.click('.settings summary')};

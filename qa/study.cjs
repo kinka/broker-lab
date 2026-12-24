@@ -1,11 +1,11 @@
 const {chromium}=require('playwright');
-const path=require('node:path'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
+const path=require('node:path'),assert=require('node:assert/strict'),site=require('./site.cjs');
 (async()=>{
  const b=await chromium.launch({channel:'chrome'});
  try {
-  const p=await b.newPage({viewport:{width:1366,height:900},offline:true,reducedMotion:'reduce'}), errors=[];p.setDefaultTimeout(3500);
+  const p=await b.newPage({viewport:{width:1366,height:900},offline:true,reducedMotion:'reduce'}), errors=[];await site.open(p);p.setDefaultTimeout(3500);
   p.on('pageerror',e=>errors.push(e.message));
-  const route=async r=>{await p.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href+'#'+r);await p.waitForTimeout(120)};
+  const route=async r=>{await p.goto(site.home+'#'+r);await p.waitForTimeout(120)};
   await route('home');await p.click('[data-start]');await p.waitForSelector('[data-lab-id="order"]');
   await route('map'); const course=p.locator('[data-lesson]');const count=await p.evaluate(()=>window.LESSONS.length);assert.equal(await course.count(),count);
   for(const [period,total] of [['2025','354.93'],['2026H1','268.83']]){

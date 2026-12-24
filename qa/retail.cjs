@@ -2,18 +2,18 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const path=require('node:path');
-const {pathToFileURL}=require('node:url');
-const base=pathToFileURL(path.join(__dirname,'../index.html')).href;
+const site=require('./site.cjs');
+const base=site.home;
 (async()=>{
  const browser=await chromium.launch({channel:'chrome'});
  try {
   for(const [width,theme] of [[1440,'light'],[390,'dark']]){
-   const p=await browser.newPage({offline:true,colorScheme:theme,viewport:{width,height:900},reducedMotion:'reduce'});
+   const p=await browser.newPage({offline:true,colorScheme:theme,viewport:{width,height:900},reducedMotion:'reduce'});await site.open(p);
    p.setDefaultTimeout(3500);
    const errors=[];
    p.on('pageerror',e=>errors.push(e.message));
    p.on('console',e=>{if(e.type()==='error')errors.push(e.text())});
-   p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
+   p.on('request',r=>{if(site.outside(r.url()))errors.push(r.url())});
    const go=async hash=>{await p.goto(base+'#'+hash);await p.waitForFunction(h=>location.hash==='#'+h,hash);await p.waitForTimeout(70)};
    const fits=async()=>assert((await p.evaluate(()=>document.documentElement.scrollWidth))<=width+1,`${p.url()} 溢出`);
    await go('map');
