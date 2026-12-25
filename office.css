@@ -1,11 +1,4 @@
-/* 3D 视图与原清单共享主题。 */
-main.wrap:has(#duty.is-office) {width:min(1600px,96%);padding-top:15px}
-#duty.is-office {max-width:none;position:relative}
-.view-strip,.view-switch button,.office-caption,.view-actions,.office-ticket,.duty-person,.office-begin,.duty-tabs,.office-finance button {display:flex;align-items:center;gap:8px}
-.view-strip {justify-content:flex-end;font-size:14px}
-.view-switch button {font-weight:600;color:var(--green);min-height:32px;padding:2px 8px}
-.is-office .view-strip {position:absolute;right:0;top:0;z-index:3}
-.is-office .duty-head {margin-bottom:10px;gap:10px}
+
 .skip:not(:focus-visible) {clip-path:inset(100%);width:1px;height:1px;padding:0;overflow:hidden}
 .office-view .room-pin[data-edge]:not([data-edge='']) {border:2px solid #e0bd6b}
 .room-pin[data-edge]:not([data-edge='']):before {content:'↗';font-size:13px;font-weight:750}
@@ -14,25 +7,7 @@ main.wrap:has(#duty.is-office) {width:min(1600px,96%);padding-top:15px}
 .room-pin[data-edge=top]:before {transform:rotate(-45deg)}
 .room-pin[data-edge=bottom]:before {transform:rotate(135deg)}
 .room-pin[data-edge]:not([data-edge='']):after {display:none}
-.office-view .room-pin.no-points:not([aria-pressed=true]),.office-panel .no-points:not([aria-pressed=true]) {background:#dce4e3;color:#546766}
-.duty-job .impact {margin-top:9px;padding:7px 10px;font-size:13px;background:var(--soft);border-left:3px solid var(--green);line-height:1.5}
 .payment-alert {font-size:14px;line-height:1.5;padding:10px 12px;color:#fff6ed;background:#992d21;text-align:left;border-radius:6px;font-weight:600}
-.cash-crisis .office-panel {box-shadow:inset 0 4px #bf4033}
-.cash-crisis .office-finance button,.cash-crisis .duty-projection {background:var(--tint);color:var(--accent)}
-.cash-crisis .office-view {background:radial-gradient(ellipse at 60% 40%,#875a56,#391f33)}
-.cash-crisis .office-hint {color:white;text-shadow:none}
-.is-office .duty-head h1 {display:none}
-.is-office .duty-days span {padding:6px 11px}
-.is-office .mission,.is-office .duty-mode {margin:0 0 8px;font-size:14px;line-height:1.45;padding:7px 12px}
-.is-office .mission .text-link {min-height:26px}
-.is-office .duty-mode {padding:0;gap:6px;font-size:12px}
-.is-office .duty-mode button {font-size:13px;min-height:32px}
-.is-office .duty-stats>div {padding:8px 14px;display:grid;grid-template-columns:1fr auto;align-items:center}
-.is-office .duty-stats strong {font-size:19px;line-height:1.26}
-.is-office .duty-stats span {grid-column:1/-1;font-size:12px}
-.is-office .dispatch {padding:8px 10px;font-size:14px;gap:12px;border:none}
-.is-office .dispatch div {display:flex;align-items:center;gap:8px;padding-right:12px}
-.office-deck {display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,29vw,430px);overflow:hidden;background:var(--surface);border-radius:15px;border:1px solid var(--line);box-shadow:0 7px 20px #112c3510}
 .office-view {position:relative;isolation:isolate;overflow:hidden;min-height:clamp(510px,66vh,850px);background:radial-gradient(ellipse at 63% 24%,#f4e4cd 0,#b9dbd8 48%,#779eab 100%)}
 .office-view:before,.office-view:after {content:'';inset:0;position:absolute;pointer-events:none;z-index:-1}
 .office-view:before {background:linear-gradient(30deg,transparent 49.7%,#fff3 50%,transparent 50.5%),linear-gradient(-30deg,transparent 49.7%,#fff3 50%,transparent 50.5%);background-size:110px 64px;opacity:.58}
@@ -42,14 +17,6 @@ main.wrap:has(#duty.is-office) {width:min(1600px,96%);padding-top:15px}
 .is-night .office-view {background:radial-gradient(ellipse at 50% 45%,#326478,#18384b 58%,#102232)}
 .is-night .office-view:before {opacity:.24}
 .is-night .office-view:after {background:radial-gradient(closest-side,#060b18,transparent)}
-.office-caption,.view-actions,.office-hint {position:absolute;z-index:1;border-radius:9px;color:white;background:#102f38e8;font-size:13px;font-weight:600}
-.office-caption {left:16px;top:16px;letter-spacing:.06em;padding:8px 13px;pointer-events:none}
-.office-caption b {color:#ffd695}
-.view-actions {bottom:16px;right:16px;gap:2px;padding:3px}
-.view-actions button {height:34px;min-width:34px;font-size:18px;line-height:1;border-radius:7px;color:#fff}
-.view-actions button:hover,.view-actions button:focus-visible {background:#417077}
-.office-hint {background:none;text-shadow:0 1px #fff9;color:#122f38;left:16px;bottom:25px;font-size:12px;pointer-events:none}
-.is-night .office-hint {color:#dbebe9;text-shadow:none}
 .room-pin {position:absolute;display:flex;gap:6px;align-items:center;min-height:33px;white-space:nowrap;padding:5px 10px 5px 5px;background:#fffbef;color:#112e38;font-size:14px;font-weight:750;border-radius:22px;border:1px solid #162e3e4d;transform:translate(-50%,-100%);box-shadow:0 3px 0 #15283858,0 5px 10px #142b3859}
 .room-pin:after {position:absolute;content:'';top:100%;left:calc(50% - 6px);border:6px solid transparent;border-top:8px solid #fffbef}
 .room-pin i {display:grid;place-items:center;line-height:1;color:#fff;background:#305361;font:700 13px var(--numbers);height:22px;width:22px;border-radius:100%}
@@ -58,110 +25,11 @@ main.wrap:has(#duty.is-office) {width:min(1600px,96%);padding-top:15px}
 .room-pin.flagged i {background:#b13419}
 .room-pin[aria-pressed=true],.room-pin:hover {background:#ffcc65;border-color:#fcda92;z-index:1;box-shadow:0 0 0 3px #fff7cc86,0 6px 18px #49291873}
 .room-pin[aria-pressed=true]:after,.room-pin:hover:after {border-top-color:#ffcc65}
-.office-panel {min-width:0;align-self:stretch;display:flex;flex-direction:column;gap:12px;padding:20px 22px}
-.office-ticket {justify-content:space-between}
-.duty-tabs {gap:5px;flex-wrap:wrap}
-.duty-tabs button {color:var(--sub);min-height:34px;flex:auto;padding:5px 8px;font-size:13px;border-radius:6px;background:var(--soft)}
-.duty-tabs button[aria-pressed=true] {background:var(--green);color:var(--on-green);font-weight:700}
-.duty-person {padding:12px 0 0;border-top:1px solid var(--line)}
-.duty-person span {border-radius:50%;display:grid;place-items:center;background:var(--pale);color:var(--green);font:800 18px var(--serif);width:34px;height:34px}
-.room-cards {margin-top:-2px;min-width:0}
-.room-cards .duty-job {padding:0 3px 6px;border:none}
-.room-cards .duty-job>div>span {display:none}
-.room-cards .duty-job h3 {font-size:21px;font-family:var(--serif);line-height:1.35}
-.room-cards .duty-job p,.office-voice {font-size:15px;line-height:1.63;color:var(--sub)}
-.room-cards .duty-actions {display:grid;gap:6px}
-.room-cards button {display:flex;align-items:center;text-align:left;padding:10px 12px}
-.room-cards button small {margin-left:auto}
-.room-cards button:focus-visible {outline-offset:-3px}
-.office-finance {margin-top:auto}
-.office-finance button {font-size:14px;padding:8px;width:100%;border-radius:5px;background:var(--soft);color:var(--green);justify-content:center}
-.office-panel .end-turn {margin:0}
-.is-working .duty-desk {display:block;margin-top:20px}
-.is-working .duty-desk aside {display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:20px;align-items:start;position:static}
-.is-lobby .office-panel {background:#12313a;color:white;padding:clamp(22px,3vw,42px);justify-content:center;gap:16px}
-.is-office .shift-cover,.is-office .duty-night {padding:0;min-height:unset;border:0;border-radius:0;background:none}
-.is-office .duty-city {display:none}
-.is-office .shift-cover h1 {font-size:clamp(33px,3.5vw,56px)}
-.is-office .shift-cover p {font-size:16px}
-.is-lobby .duty-person {border-color:#477078}
-.is-lobby .duty-person small,.is-lobby .office-voice {color:#cfdfdf}
-.is-lobby .duty-person span {background:#336069;color:#ffdc92}
-.is-lobby .office-deck {grid-template-columns:minmax(0,1fr) clamp(350px,31vw,485px)}
-.is-lobby .office-view {min-height:clamp(535px,69vh,780px)}
-.office-begin {flex-direction:column;align-items:stretch;margin-top:8px}
-.office-begin .primary {background:#ffcd71;color:#183038;border:0;padding-block:16px;font-size:16px}
-.office-begin .primary:hover {background:#ffdf98}
-.office-plans {color:#fff;min-height:39px;font-size:14px}
-.is-lobby .view-switch {float:right;margin-top:18px}
-.is-lobby .section-h {clear:both}
-.is-lobby .shift-intro {margin:18px 0}
-.is-lobby .train-go {margin:10px 0}
-.is-evening .office-deck {margin-top:12px}
-.is-evening .duty-night {color:var(--ink);display:block}
-.is-evening .duty-night h2 {font-size:24px}
-.is-evening .duty-night p {font-size:15px;color:var(--sub)}
-.is-evening .shift-kicker {color:var(--accent)}
-.is-evening .office-panel .primary {margin-top:auto}
-.is-evening .duty-receipt {margin:0;font-size:14px}
-.is-evening .duty-receipt li {padding-block:8px}
-@media (max-width:1200px){
-  .office-hint {bottom:auto;top:23px;left:auto;right:16px}
-  .is-office .duty-mode {position:static;justify-content:end;margin:0;padding:0}
-  .is-office .duty-stats>div {display:flex;flex-direction:column;align-items:start}
-  .is-office .duty-stats strong {font-size:17px}
-  .is-office .duty-stats small {font-size:12px}
-}
 @media (max-width:960px){
-  .is-lobby .office-deck,.office-deck {grid-template-columns:1fr}
-  .office-view,.is-lobby .office-view {min-height:0;height:clamp(350px,74vw,580px)}
-  .office-panel,.is-lobby .office-panel {padding:18px;gap:10px}
-  .is-lobby .office-panel {display:grid;grid-template-columns:1fr 1fr;gap:12px 24px}
-  .is-lobby .shift-cover {grid-row:span 3}
-  .is-lobby .duty-person {border:0;padding:0}
-  .is-office .duty-days {width:100%;display:grid;grid-template-columns:repeat(5,1fr);order:3;text-align:center}
-  .is-office .duty-stats {grid-template-columns:repeat(4,minmax(0,1fr))}
-  .is-working .duty-desk aside {grid-template-columns:1fr 1fr}
-  .is-office .duty-head {padding:0}
-  .is-office .duty-head .text-link {font-size:13px;min-height:30px}
+  .office-view{min-height:0;height:clamp(350px,74vw,580px)}
 }
 @media (max-width:680px){
-  main.wrap:has(#duty.is-office) {width:calc(100% - 22px);padding-top:9px}
-  .office-caption {top:8px;left:8px;font-size:11px;padding:5px 8px;letter-spacing:0}
-  .view-actions {bottom:6px;right:50%;transform:translateX(50%);gap:1px}
-  .view-actions button {min-width:33px;height:32px;font-size:16px}
-  .office-hint {display:none}
   .room-pin {font-size:11px;gap:3px;min-height:26px;padding:4px 6px 4px 4px}
   .room-pin i {font-size:10px;width:16px;height:16px}
   .room-pin:after {border-top-width:6px}
-  body:has(.is-office:not(.is-lobby)) #nav {display:none}
-  body:has(.is-office:not(.is-lobby)) .head-inner {padding:5px 0;min-height:44px}
-  .is-office .duty-head>div:first-child {min-width:0;flex:1}
-  .is-office .duty-head .kicker {font-size:12px;display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-  .is-office .duty-head .kicker:before,.is-office .company-prefix {display:none}
-  .is-office .duty-head .kicker {font-weight:750;letter-spacing:0}
-  .is-office .duty-head>div:first-child {min-width:5em}
-  .is-office .duty-head {gap:2px 6px;margin-bottom:5px}
-  .is-office .duty-head .text-link,.is-office .view-switch button {font-size:12px;padding:0;min-height:26px}
-  .is-office .duty-days span {padding:4px 1px}
-  .is-office .duty-mode {font-size:0;gap:0}
-  .is-office .mission {font-size:12px;padding:6px 8px;margin-bottom:4px}
-  .is-office .mission p {font-size:12px;margin:2px 0 0}
-  .is-office .duty-stats {grid-template-columns:1fr 1fr}
-  .is-office .duty-stats>div {display:grid;padding:5px 6px;grid-template-columns:auto auto;gap:3px;justify-content:space-between}
-  .is-office .duty-stats strong {font-size:13px;text-align:right;letter-spacing:-.02em}
-  .is-office .duty-stats span {font-size:11px}
-  .is-office .duty-stats span {line-height:1.25}
-  .is-office .dispatch {padding:8px 2px;font-size:13px}
-  .is-office .dispatch div {display:none}
-  .is-lobby .office-panel,.is-working .duty-desk aside {display:flex;flex-direction:column;align-items:stretch}
-  .office-panel,.is-lobby .office-panel {padding:14px 16px}
-  .office-voice {font-size:14px}
-  .is-lobby .shift-cover h1 {font-size:32px;margin:5px 0}
-  .is-lobby .shift-cover p {font-size:14px}
-  .is-lobby .shift-intro {font-size:13px;clear:both}
-  .is-lobby .office-view {height:clamp(320px,86vw,460px)}
-  .is-working .office-view,.is-evening .office-view {height:clamp(305px,84vw,460px)}
-  .is-office .duty-ledger,.is-office .duty-book {width:100%}
-  .duty-tabs button {font-size:12px}
 }

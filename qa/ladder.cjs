@@ -23,21 +23,21 @@ const {chromium}=require('playwright');
   assert.equal(await p.locator('[data-mode]').count(),4);
   const week=async(plans,rank)=>{
    await click('train');assert.equal((await load()).rank,rank);
-   if(rank===1)await snap('first');if(rank===4){assert.match(await p.innerText('.duty-book'),/自主核账/);await snap('expert')}
+   if(await p.locator('[data-game="skip"]').count()){await click('skip');await click('enter')}if(rank===1)await snap('first');assert.equal(/周四付完/.test(await p.innerText('.tank')),rank===1,'只有见习显示余款');if(rank===4){await p.click('[data-task="loan"]');assert.equal(await p.locator('.deal span').count(),0);await p.click('.more summary');assert.match(await p.innerText('.duty-book'),/自主核账/);await snap('expert')}
    for(let d=0;d<plans.length;d++){
-    for(const [key,v] of Object.entries(plans[d])){await require('./select-job.cjs')(p,key);await p.click(`[data-id="${key}"][data-choice="${v}"]`)}
+    for(const [key,v] of Object.entries(plans[d])){await require('./select-job.cjs')(p,key,v)}
     await click('commit');if(d<plans.length-1)await click('next');
    }
    await p.reload();assert.deepEqual(errors,[]);return load();
   };
   const reject=[{},{},{},{},{}];
   assert.equal((await week(reject,1)).career.level,1);assert.equal((await week(reject,1)).career.misses,2);assert.match(await p.innerText('.mission'),/带教复盘/);
-  await p.selectOption('#duty-fork','0:loan:1');await click('fork');assert.equal((await load()).career.level,1);await click('adopt');assert.equal((await load()).career.level,2);
+  await p.click('.deep summary');await p.selectOption('#duty-fork','0:loan:1');await click('fork');assert.equal((await load()).career.level,1);await click('adopt');assert.equal((await load()).career.level,2);
   const two=await week([{loan:2,fund:1},{issue:2},{reserve2:2},{repair:1,check:1},{}],2);assert.equal(two.career.level,3);
   const three=await week(steady,3);assert.equal(three.career.level,4);
   const win=await week(steady,4);assert.equal(win.career.streak,1);await p.reload();assert.equal((await load()).career.streak,1);
   const second=await week(steady,4);assert.notEqual(second.seed,win.seed);assert.equal(second.career.level,5);await click('menu');await snap('won');
-  await p.click('[data-mode="0"]');await click('guidance');assert.match(await p.innerText('.duty-book'),/自主核账/);assert.equal((await load()).career.level,5);
+  await p.click('[data-mode="0"]');await p.click('.more summary');await click('guidance');assert.match(await p.innerText('.duty-book'),/自主核账/);assert(!/周四付完/.test(await p.innerText('.tank')));assert.equal((await load()).career.level,5);
   assert.deepEqual(errors,[]);console.log('PASS',width,'连败带教、重演采用、四阶晋级、两个不同随机周、自由模式、刷新保级');await p.close();
  }
 }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});

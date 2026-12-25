@@ -224,18 +224,16 @@ const tradingFloor=(()=>{
       camera.left=-size*w/h/2;camera.right=-camera.left;camera.top=size/2;camera.bottom=-size/2;
       camera.position.set(focusX+38*Math.sin(yaw)*Math.cos(elev),1+38*Math.sin(elev),focusZ+38*Math.cos(yaw)*Math.cos(elev));
       camera.lookAt(focusX,1,focusZ);camera.updateProjectionMatrix();camera.updateMatrixWorld();
-      // 聚焦时也保留其它部门的入口。先摆当前工位，再沿边缘避开其它气泡和镜头按钮。
+      // 从远处的工位往近处摆，挤不下时向旁边让，气泡始终靠近自己的主人；选中谁都不换位置。
       const placed=[];
-      const pins=labels.map(({node,room})=>({node,room,width:node.offsetWidth,height:node.offsetHeight}));
-      pins.sort((a,b)=>Number(b.room===info.active)-Number(a.room===info.active));
-      for(const {node,room,width,height} of pins){
-        const [x,z]=desks[room];vec.set(x,2.52,z).project(camera);
-        const cx=(vec.x+1)*w/2,cy=(1-vec.y)*h/2;
-        const left=width/2+6,top=height+Math.min(58,w<680?40:58);
-        const baseX=T.MathUtils.clamp(cx,left,w-left),baseY=T.MathUtils.clamp(cy,top,h-64);
+      const pins=labels.map(({node,room})=>{const [x,z]=desks[room];vec.set(x,2.52,z).project(camera);return {node,width:node.offsetWidth,height:node.offsetHeight,cx:(vec.x+1)*w/2,cy:(1-vec.y)*h/2}});
+      pins.sort((a,b)=>a.cy-b.cy);
+      for(const {node,width,height,cx,cy} of pins){
+        const left=width/2+6,top=height+8;
+        const baseX=T.MathUtils.clamp(cx,left,w-left),baseY=T.MathUtils.clamp(cy,top,h-14);
         let px=baseX,py=baseY,best=Infinity;
         for(const i of [0,-1,1,-2,2,-3,3])for(const j of [0,-1,1,-2,2,-3,3,-4,4]){
-          const a=T.MathUtils.clamp(baseX+i*(width+7),left,w-left),b=T.MathUtils.clamp(baseY+j*(height+10),top,h-64);
+          const a=T.MathUtils.clamp(baseX+i*(width+7),left,w-left),b=T.MathUtils.clamp(baseY+j*(height+10),top,h-14);
           const distance=(cx-a)**2+(cy-b)**2;
           if(distance>=best||placed.some(r=>Math.abs(r.x-a)<(width+r.width)/2+4&&Math.abs(r.y-b)<height+8))continue;
           px=a;py=b;best=distance;

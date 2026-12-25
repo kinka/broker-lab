@@ -32,6 +32,7 @@ const historyGame=(()=>{
     ${r&&!r.over?`<div class="hall-resume"><span>未完成：${H.cases[r.id].name} · ${H.clock(H.play(r.id,r.twist,r.plan).t)}</span><a class="primary" href="#history/${r.id}">回到现场 ${icon('arrow')}</a></div>`:''}
     <div class="hall">${Object.entries(H.cases).map(([id,c])=>`<section><small>${c.date} · ${c.place}</small><h2>${c.name}</h2><strong class="hall-num">${c.num}</strong><b>${c.real}</b><p class="hall-q">${c.gist}</p>
       <div>${btn('begin',`进入 ${H.clock(c.start)} ${icon('arrow')}`,'primary',`data-case="${id}"`)}${store.best[id]!=null?`<small>最好 ${store.best[id]} 分</small>`:''}</div></section>`).join('')}</div>
+    <a class="history-door" href="#game"><span>五日值班</span><b>今晚能平吗？1,000 万，五个晚上。每天一局，所有人同题。</b><span>去值班 ${icon('arrow',18)}</span></a>
     <section class="hall-mind"><h2>导演眼里的你</h2>${p.runs?`<p>看过 ${p.runs} 局。你习惯先「${E.tags[habits[0][0]]}」，最容易拖延的是「${E.tags[habits.filter(([t])=>t!=='hush').at(-1)[0]]}」。下一局会照着这一点出题，但保证存在 75 分以上的走法。</p>`:'<p>还不认识你。打完第一局后，它会按你的行动次序挑选变奏。记录只留在这台设备。</p>'}${Bonds.known.length?`<p>${Bonds.known.join('、')}也记得你。历史现场和五日值班里，是同一群人。</p>`:''}${p.runs||Bonds.known.length?btn('forget','让他们忘记我','text-link'):''}</section>
     <p class="micro">事件经过摘自监管文件或当事公司证词，并附原文。时钟推进、信任、传闻和损失是教学推演，不代表真实机构的内部情况。${live?'　Claude 已接入。':''}</p>`;
   }
@@ -64,9 +65,7 @@ const historyGame=(()=>{
   const back={阿诚:'……你终于问了。',沈青:'我以为你不想听。',小麦:'等一下，我把电话放下。',林宁:'我说过的话都记着，再说一遍也行。'};
   const room={阿诚:0,沈青:2,小麦:3,林宁:4};
   let beat=0,sel='',at=-1,recall=false;
-  const face=n=>`<span class="face">${n.slice(-1)}</span>`;
-  const todo=(list,done)=>`<ul class="todo">${list.map(g=>`<li class="${g.ok?'ok':done?'miss':''}" title="${g.text}"><i aria-hidden="true">${g.ok?'✓':done?'✗':''}</i>${g.short}<span class="sr">${g.text}，${g.ok?'办妥了':done?'没办妥':'还没办'}</span></li>`).join('')}</ul>`;
-  const gauge=(name,v,bad,tip)=>`<div class="gauge ${bad?'bad':''}" title="${tip}"><small>${name}</small><i role="img" aria-label="${name} ${Math.round(v)}%"><u style="width:${Math.max(2,Math.round(v))}%"></u></i></div>`;
+  const {face,todo,gauge}=officeUI;
   function hud(run,c,s){
     const cap=s.id==='ghost'?9000:c.init.exp,from=run.plan.length?H.play(run.id,run.twist,run.plan.slice(0,-1)).t:s.t;
     return `<div class="hud"><time data-from="${from}" data-to="${s.t}"><b>${H.clock(s.t)}</b><small>到 ${c.stop}为止</small></time>${todo(H.goals(s))}
@@ -121,20 +120,10 @@ const historyGame=(()=>{
   }
   // 把楼层装进画面；没有 3D 时，气泡按普通按钮排列。
   function mount(){
-    const run=store.run,view=main.querySelector('#history .office-view');if(!view)return;
-    const world=officeUI.borrow(),box=view.closest('.war-stage');
-    if(!world)box.classList.add('flat');
-    else{
-      const pins=[...view.querySelectorAll('.say')];
-      world.control('reset');
-      world.attach(view,{night:box.classList.contains('is-night')||box.classList.contains('is-intro'),active:at,rooms:pins.map(p=>({room:+p.dataset.room})),cash:1200,warning:box.classList.contains('shaken')},r=>view.querySelector(`.say[data-room="${r}"]`)?.click());
-      view.addEventListener('webglcontextlost',()=>{if(view.isConnected){officeUI.lost();draw()}},{capture:true,once:true});
-    }
+    const box=main.querySelector('#history .war-stage');if(!box)return;
+    officeUI.host(box,{night:box.classList.contains('is-night')||box.classList.contains('is-intro'),active:at,cash:1200,warning:box.classList.contains('shaken'),redraw:draw});
     const clock=main.querySelector('.hud time');
-    if(clock&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
-      const a=+clock.dataset.from,b=+clock.dataset.to,t0=performance.now(),face=clock.firstElementChild;
-      if(b>a){clock.classList.add('run');const tick=t=>{const k=Math.min(1,(t-t0)/900);face.textContent=H.clock(Math.round(a+(b-a)*k));if(k<1&&face.isConnected)requestAnimationFrame(tick);else clock.classList.remove('run')};requestAnimationFrame(tick)}
-    }
+    if(clock)officeUI.count(clock.firstElementChild,+clock.dataset.from,+clock.dataset.to,H.clock);
   }
   function reply(run,s){
     if(!draft)return '';

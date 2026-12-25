@@ -40,12 +40,12 @@ const {chromium}=require('playwright');
   const p=await b.newPage({viewport:{width,height:930},offline:true,colorScheme,reducedMotion:'reduce'}),errors=[];p.setDefaultTimeout(6000);
   p.on('pageerror',e=>errors.push(e.message));p.on('request',r=>{if(r.url().startsWith('http'))errors.push(r.url())});p.on('dialog',d=>d.accept());
   const snap=async t=>{await p.screenshot({path:path.join(__dirname,`bonds-${width}-${t}.png`),fullPage:true});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),t+' 溢出')};
-  const click=c=>p.click(`[data-game="${c}"]`),choose=async(id,i)=>{await require('./select-job.cjs')(p,id);await p.click(`[data-id="${id}"][data-choice="${i}"]`)};
+  const click=c=>p.click(`[data-game="${c}"]`),choose=(id,i)=>require('./select-job.cjs')(p,id,i);
   // 在光大现场否认传闻，小麦会在值班夜里提起。
   await p.goto(pathToFileURL(path.join(root,'index.html')).href+'#history');await p.click('[data-case="fat"]');await p.click('[data-echo="skip"]');await p.click('[data-echo="enter"]');await p.waitForSelector('.war-bar');
   assert.match(await p.innerText('.war-bar'),/大家都看着你/,'初次见面不应有旧事');
   await p.click('.more summary');await p.click('.all-acts [data-act="deny"]');await p.click('[data-echo="end"]');await p.waitForSelector('.versus');
-  await p.click('nav a[href="#game"]');await p.click('[data-mode="0"]');await choose('fund',1);await click('commit');
+  await p.click('nav a:text-is("值班游戏")');await p.waitForSelector('.hall');await p.click('.history-door[href="#game"]');await p.click('[data-mode="0"]');await choose('fund',1);await click('commit');
   assert.match(await p.innerText('.murmur'),/小麦[\s\S]*七十二亿的回车键/);assert(await p.locator('.murmur').isVisible());await snap('night');
   for(let i=1;i<5;i++){await click('next');await click('commit')}
   assert.match(await p.innerText('.murmur'),/林宁/);

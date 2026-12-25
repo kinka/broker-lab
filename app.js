@@ -62,7 +62,7 @@ function render() {
   const lastLab=progress.last.split('/')[1];
   const navLab='lab/'+(r==='lab'?key:Object.hasOwn(labs,lastLab)?lastLab:'order');
   const step=retailIndex(r==='retail'?id:progress.retailStep);
-  const links={lab:navLab,retail:`retail/${step+1}`};
+  const links={game:'history',lab:navLab,retail:`retail/${step+1}`};
   $('#nav').innerHTML=Object.entries(nav).map(([k,n])=>`<a href="#${links[k]||k}" ${section===k?'aria-current="page"':''}>${n}</a>`).join('');
   $('#refs').toggleAttribute('data-active',r==='sources');
   main.className=r==='home'?'':isLesson||r==='lab'?'':'wrap page';
@@ -94,7 +94,7 @@ function render() {
     save();
     body=retailPage(step);
   } else if (r==='map') body=Object.hasOwn(lenses,id)?atlasPage(id):mapPage();
-  else if (r==='game') body=dutyGame.page();
+  else if (r==='game') body=dutyGame.page(id);
   else if (r==='history') body=historyGame.page(id);
   else if (r==='terms') body=termsPage();
   else if (r==='sources') body=sourcesPage();
@@ -104,7 +104,7 @@ function render() {
   main.innerHTML=body;
   if(r==='game')dutyGame.mount();
   if(r==='history')historyGame.mount();
-  document.title=`${lesson?.name || (r==='history'?'历史现场':r==='lab'?labs[key].title:nav[section]) || '资料与口径'} · 券商业务实验室`;
+  document.title=`${lesson?.name || (r==='history'?'历史现场':r==='game'?'今晚能平吗？':r==='lab'?labs[key].title:nav[section]) || '资料与口径'} · 券商业务实验室`;
   if (r==='lab') simulate();
   if (lesson) learnButtons();
   if (lesson || r==='quiz') save();
@@ -360,7 +360,7 @@ function homePage() {
     <div class="actions"><a href="#lab/order" class="primary big" data-start>开始推演 ${icon('arrow',21)}</a><button class="text-link" data-path-link>学习路径 ${icon('down',17)}</button></div>
     ${resume?`<a class="resume" href="#${esc(resume[0])}">继续上次：${esc(resume[1])} ${icon('chevron',15)}</a>`:''}
     </div>${frontPlate()}</div></section>
-    <div class="wrap"><a class="retail-intro game-intro" href="#game"><span>值班游戏</span><b>今晚能平吗？用 1,000 万自有现金守住五个交易日。</b><span>去值班 ${icon('arrow',18)}</span></a><a class="retail-intro" href="#retail/1"><span>零售专题</span><b>小林买了一只基金。为什么这笔业务既讲财富管理，又讲投资管理？</b><span>从获客到销户 ${icon('arrow',18)}</span></a><div class="home-split">
+    <div class="wrap"><a class="retail-intro game-intro" href="#game"><span>值班游戏</span><b>今晚能平吗？1,000 万，五个晚上。每天一局，所有人同题。</b><span>去值班 ${icon('arrow',18)}</span></a><a class="retail-intro" href="#retail/1"><span>零售专题</span><b>小林买了一只基金。为什么这笔业务既讲财富管理，又讲投资管理？</b><span>从获客到销户 ${icon('arrow',18)}</span></a><div class="home-split">
       <section class="lab-list"><div class="section-h"><h2>推演实验</h2><small>教学模拟 · 可调参数</small></div>
       ${Object.entries(labs).map(([key,l],i)=>`<a class="lab-row" data-lab="${key}" href="#lab/${key}"><span class="row-number">${pad(i+1)}</span><span class="lab-icon">${icon(key,29)}</span><span><b>${l.title}</b><small>${l.subtitle}</small></span>${icon('arrow',21)}</a>`).join('')}</section>
       ${report()}</div>

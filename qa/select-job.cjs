@@ -1,9 +1,8 @@
-// 3D 班台同一时间仅展示一个席位，清单模式不需切换。
-module.exports=async function selectJob(page,id) {
-  const el=page.locator(`[data-id="${id}"]`).first();
-  if(await el.isVisible())return;
-  const index=await el.evaluate(button=>[...document.querySelectorAll('.room-cards article')].indexOf(button.closest('article')));
-  if(index<0)throw Error(`找不到工位 ${id}`);
-  await page.click(`[data-seat="${index}"]`);
-  await el.waitFor({state:'visible'});
+// 新界面一次只听一个人：选项不在台面上时，先点那个人的气泡。需要时跳过开场。
+module.exports=async function choose(page,id,k){
+  if(await page.locator('[data-game="skip"]').count())await page.click('[data-game="skip"]');
+  if(await page.locator('[data-game="enter"]').count())await page.click('[data-game="enter"]');
+  const sel=`.deal[data-id="${id}"][data-choice="${k}"]`;
+  if(!await page.locator(sel).count())await page.click(`[data-task="${id}"]`);
+  await page.click(sel);
 };

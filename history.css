@@ -39,14 +39,6 @@
 .river p {display:flex;justify-content:space-between;margin:4px 0 0 calc(2.4em + 8px);font:13px var(--numbers);color:var(--sub)}
 .river strong {color:var(--ink)}
 .war-desk {display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:clamp(24px,4vw,52px);margin-top:22px;align-items:start}
-.council {display:grid;gap:10px;margin:12px 0 20px}
-.council button {display:flex;gap:14px;text-align:left;padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
-.council button:hover {border-color:var(--green);background:var(--soft)}
-.council button>span {flex:none;width:38px;height:38px;display:grid;place-items:center;border-radius:50%;background:var(--pale);color:var(--strong);font:800 18px var(--serif)}
-.council .quiet {border-style:dashed;background:none}
-.council .quiet p {color:var(--sub);font-style:normal}
-.council p {margin:2px 0 5px;font-size:16px}
-.council b {font-size:14px;color:var(--green)}
 .order label {font-size:14px;color:var(--sub)}
 .order>div {display:flex;gap:8px;margin-top:5px}
 .order input {flex:1;min-height:46px;font-size:16px}
@@ -54,7 +46,7 @@
 .heard p {margin:0 0 8px}
 .all-acts {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:8px;margin-top:10px}
 .all-acts .duty-pick {text-align:left}
-.council em,.all-acts em {display:block;margin-top:3px;font-family:inherit;font-weight:400;font-size:13px;line-height:1.6;font-style:normal;color:var(--sub)}
+.all-acts em {display:block;margin-top:3px;font-family:inherit;font-weight:400;font-size:13px;line-height:1.6;font-style:normal;color:var(--sub)}
 .war-actions {display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0}
 .war-feed {list-style:none;margin:12px 0;padding:0}
 .war-feed li {display:grid;grid-template-columns:52px 1fr;gap:10px;padding:10px 0 10px 12px;border-left:3px solid var(--line);font-size:15px}
@@ -100,10 +92,7 @@
 .murmur {margin:12px 0 0;padding:4px 0 4px 16px;border-left:3px solid var(--rule);font-family:var(--serif);font-size:18px;line-height:1.7}
 .murmur b {font:650 13px/1.7 inherit;color:var(--sub);margin-right:12px}
 .murmur span {display:block;margin-top:6px;color:var(--sub)}
-.is-evening .murmur {font-size:16px;margin-block:12px}
 .war-desk aside h2:not(:first-child) {margin-top:26px}
-.council .answer {margin-top:6px;padding-left:10px;border-left:2px solid var(--line)}
-.council .answer strong {margin-right:6px}
 .nearby {list-style:none;margin:-6px 0 20px;padding:0 16px;color:var(--sub);font-size:15px;line-height:1.7}
 .nearby li {padding:4px 0}
 .nearby b {margin-right:8px;font-size:13px}

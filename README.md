@@ -8,8 +8,8 @@
 
 ## 从哪里开始
 
-- **[今晚能平吗？](https://kinka.github.io/broker-lab/#game)** 在虚构的澄川证券协调五个交易日。每天三个行动点，安排放款、承销、资金调度和业务排障。结算后可以只改一个决定，比较同一市场条件下的结果。支持四阶训练、自由剧本和清单模式。
-- **[历史现场](https://kinka.github.io/broker-lab/#history)** 在光大证券“8·16”、骑士资本 SMARS 事故和 Robinhood 押金缺口中值班。史实与你的选择在同一时钟上并行；同事各执一词，AI 导演按你的习惯挑选变奏（时限事先写明，错过会留下补不满的信任伤痕），终局用搜索指出哪一步错失了多少可能。阿诚、沈青、小麦和林宁也在五日值班里上班：你在一边做过的事，他们会在另一边提起；同一句劝告白说几遍，他们会沉默，等你来问。
+- **[今晚能平吗？](https://kinka.github.io/broker-lab/#game)** 你是虚构券商的值班经理：1,000 万，五个晚上，每天只有 3 份人手。同事在 3D 办公室里一个个来找你，今天答应的事几天后才来敲门。[每日一局](https://kinka.github.io/broker-lab/#game/daily)所有人同题；打完可以生成不剧透的战绩卡，或把同一局发给朋友。走错了，能回到那一天改掉那个决定。上班玩按 `B`，老板看到的是一张表。
+- **[历史现场](https://kinka.github.io/broker-lab/#history)** 在光大证券“8·16”、骑士资本 SMARS 事故和 Robinhood 押金缺口中值班。先用几格漫画讲清出了什么事，再进 3D 现场做决定；同事各执一词，AI 导演按你的习惯挑选变奏，终局对照当年的代价，并指出哪一步错失了多少可能。两个游戏里是同一群同事，你在一边做过的事，他们会在另一边提起。
 - **[零售客户旅程](https://kinka.github.io/broker-lab/#retail/1)** 跟着一位客户从获客、开户、入金走到退出，核对资金、持仓、手续费和在途款项。
 - **[业务地图](https://kinka.github.io/broker-lab/#map)** 从财报、业务条线、岗位、客户、产品、IT 系统、资金流和 AI 场景八个视角查阅 40 课。
 - **[推演实验](https://kinka.github.io/broker-lab/#lab/order)** 调整 A 股限价买入、融资买入、场外基金申赎、IPO 募资的假设参数，逐步核对账本。另有[情景练习](https://kinka.github.io/broker-lab/#quiz)和[术语表](https://kinka.github.io/broker-lab/#terms)。

@@ -1,7 +1,10 @@
 'use strict';
 const dutyGame=(()=>{
-  const D=Duty,key='broker-lab-game-v1';
+  const D=Duty,S=Shift,key='broker-lab-game-v1',dailyKey='broker-lab-daily-v1';
   let slot=null,menu=false,storeOK=true,preview=null;
+  // 画面状态，不进存档：开场第几格、正在听谁、刚办完的事、抽屉开合。
+  let beat=0,sel='',said='',opening='',recall=false,shown='';
+  let diary={};
   // 存档只有剧本、排班和结算进度，不保存可漂移的余额。
   function validate(x){
     if(!x||!Number.isInteger(x.mode)||!D.weeks[x.mode]||!Number.isInteger(x.seed)||x.seed<1||x.seed>999999||!Array.isArray(x.plans)||x.plans.length>5||typeof x.night!=='boolean')return false;
@@ -9,11 +12,26 @@ const dutyGame=(()=>{
     if(x.career&&(!Number.isInteger(x.career.level)||x.career.level<1||x.career.level>5||![0,1,2].includes(x.career.streak)))return false;
     const s=D.scenario(x.mode,x.seed),a=D.play(s,x.plans);
     if(!x.draft||!Object.values(x.draft).every(Number.isInteger))return false;
+    if(x.daily&&(x.mode!==3||typeof x.daily!=='string'||!/^\d{8}$/.test(x.daily)||S.seedOf(x.daily)!==x.seed))return false;
+    if(x.rival!=null&&!(Number.isInteger(x.rival)&&x.rival>=0&&x.rival<=100))return false;
+    if(x.met===undefined)x.met=true;
     if(x.night)return a.day>0;
     D.commit(s,a,x.draft);return true;
   }
   try{const x=JSON.parse(localStorage.getItem(key));if(validate(x))slot=x}catch{storeOK=false}
   function saveSlot(){try{localStorage.setItem(key,JSON.stringify(slot));storeOK=true}catch{storeOK=false}}
+  // 每日一局只认第一次的成绩；最多留 60 天。
+  try{const x=JSON.parse(localStorage.getItem(dailyKey));if(x&&typeof x==='object'&&!Array.isArray(x))for(const [d,v] of Object.entries(x))if(/^\d{8}$/.test(d)&&v&&Number.isInteger(v.points)&&v.points>=0&&v.points<=100&&['S','A','B','C','×'].includes(v.grade))diary[d]={points:v.points,grade:v.grade}}catch{}
+  function logDaily(a){
+    if(!slot.daily||diary[slot.daily]||!done(a))return;
+    diary[slot.daily]={points:S.worth(a),grade:a.reason?'×':D.score(a).grade};
+    diary=Object.fromEntries(Object.entries(diary).sort().slice(-60));
+    try{localStorage.setItem(dailyKey,JSON.stringify(diary))}catch{}
+  }
+  function streak(){
+    let n=0,t=Date.now();if(!diary[S.today(t)])t-=864e5;
+    while(diary[S.today(t)]){n++;t-=864e5}return n;
+  }
   const number=n=>fmt(n);
   const signed=n=>`${n>0?'+':''}${number(n)}`;
   const money=n=>`${number(n)} 万`;
@@ -21,39 +39,6 @@ const dutyGame=(()=>{
   const costs=n=>n?`${n} 点`:'不耗点';
   const done=a=>a.reason||a.day===5;
   const btn=(cmd,text,style='secondary',attrs='')=>`<button class="${style}" data-game="${cmd}" ${attrs}>${text}</button>`;
-  function skyline(night){
-    const towers=[[0,90,52],[50,58,60],[109,112,59],[165,30,72],[237,78,64],[300,48,51],[352,110,55],[399,64,65]];
-    return `<svg class="duty-city" viewBox="0 0 450 166" aria-hidden="true"><circle cx="346" cy="56" r="37" fill="${night?'#faf3ca':'#f9ad6f'}"/>${night?'<circle cx="362" cy="45" r="31" fill="#153737"/>':''}
-    <path d="M0 111L98 77l60 24 95-42 61 32 136-17v92H0" fill="#275454"/>
-    ${towers.map(([x,y,w],i)=>`<g transform="translate(${x} ${y})"><path d="M0 168V0h${w}v168" fill="${i%2?'#0d2a2a':'#173e3e'}" stroke="#51817a"/><path d="M${w-14} 1v160" stroke="#39655e" stroke-width="12"/>${Array.from({length:Math.floor((w-19)/10)*Math.floor((161-y)/13)},(_,j)=>`<rect x="${6+(j%Math.floor((w-19)/10))*10}" y="${7+Math.floor(j/Math.floor((w-19)/10))*13}" width="5" height="7" fill="${(i*3+j*7)%11<(night?5:2)?'#ffc078':'#35625c'}"/>`).join('')}</g>`).join('')}
-    <path d="M190 30v-18m-8 18V20M0 162h450" stroke="#8cb4a4" stroke-width="2"/><circle cx="190" cy="10" r="3" fill="#fe9060"/></svg>`;
-  }
-  function ladder(){
-    const c=slot?.career||Ladder.fresh(),next=Ladder.levels[c.level-1];
-    return `<div class="section-h"><h2>训练晋级</h2><small>${next?`当前第 ${c.level} 阶 · ${next.name}`:'四阶达成 · 运营当家'}${c.level>=4?`　连胜 ${c.streak}/2`:''}</small></div>
-      <ol class="rank-track">${Ladder.levels.map((l,i)=>`<li ${i+1===c.level?'aria-current="step"':''}><small>${pad(i+1)}　${i+1<c.level?'✓ 已通过':i+1===c.level?'本阶任务':'通过前阶解锁'}</small><h3>${l.name}</h3><b>${l.skill}</b><p>${l.goal}</p></li>`).join('')}</ol>
-      ${next?`<div class="train-go">${btn('train',`${c.streak?'挑战第二周':'开始训练'} · ${next.name} ${icon('arrow')}`,'primary')}<p>${next.guide}</p></div>`:'<p class="note">四阶毕业。可在自由值班中关闭辅助，再挑战不同的随机周。</p>'}
-      <div class="section-h free-heading"><h2>自由值班</h2><small>剧本全开 · 不计段位 · 重演不限</small></div>`;
-  }
-  function mission(s,a){
-    if(!slot.rank)return `<div class="duty-mode">自由值班　${btn('guidance',slot.silent?'显示预测':'收起预测','text-link')}</div>`;
-    const r=slot.rank,c=slot.career,l=Ladder.levels[r-1];
-    const text=slot.night?'':Ladder.brief(r,a);
-    const verdict=!done(a)?'':slot.passed?(r===4&&c.level===4?'首周达标，换一个随机周继续':'本阶通过'):slot.practice?'练习重演 · 不计晋级':'本次未达晋级条件';
-    return `<div class="mission"><div><b>训练 ${pad(r)} · ${l.name}${r===4?'　连胜 '+c.streak+'/2':''}</b>　${l.goal} ${verdict?`<strong>${verdict}</strong>`:''}</div>
-      ${text?`<p>${text}</p>`:''}
-      ${verdict?`<p>${Ladder.objectives(r,s,a).map(([name,pass])=>`${pass?'✓':'×'} ${name}`).join('　')}</p>`:''}
-      ${c.misses>=2&&c.clue?`<p>带教复盘：${esc(c.clue)}</p>`:''}
-      ${verdict&&c.level<=4?btn('train',slot.passed?'继续训练 →':'再考一次 →','text-link'):''}</div>`;
-  }
-  function cover(){
-    const resume=slot&&D.play(D.scenario(slot.mode,slot.seed),slot.plans);
-    return `<div class="shift-cover"><div><div class="shift-kicker">澄川证券　/　运营总值班 · 虚构模拟</div><h1>今晚能平吗？</h1><p>你有 1,000 万自有现金，五个交易日。<br>今天答应客户的事，几天后才会来敲门。</p></div>${skyline(true)}</div>
-    <div class="shift-intro"><b>每天只有 3 个行动点。</b>决定谁先用钱、谁去核账。别让到期款落空，也别耗尽客户信任。${resume?btn('resume',`继续 · ${D.weeks[slot.mode][0]} / ${done(resume)?'复盘':D.days[resume.day-(slot.night?1:0)]}`,'primary'):''}</div>
-    <a class="history-door" href="#history"><span>历史现场</span><b>如果那天是你值班？三起真实事件，会记住你习惯的 AI 导演。</b><span>进入现场 ${icon('arrow',18)}</span></a>
-    ${ladder()}<div class="shift-scenarios">${D.weeks.map(([name,type,desc],i)=>`<section><span class="shift-index">${pad(i+1)}　/　${type}</span><h2>${name}</h2><p>${desc}</p>${btn('start',`${i===3?'抽取新一周':'开始值班'} ${icon('arrow')}`,i===0?'primary':'secondary',`data-mode="${i}"`)}</section>`).join('')}</div>
-    <p class="micro">建议先玩「暗流初现」。单人回合制 · 无倒计时 · 约 10–15 分钟。只有一个独立存档，开新局前会确认。</p>${rules()}`;
-  }
   function rules(){return `<details class="shift-help"><summary>值班手册 · 怎么赢，怎么记账？</summary>${textData([
     ['排班','每项默认暂缓，选项花费 0–2 点。可在日结前改派，未用点数不结转。线索不保证结果；每晚看回执，周末可以固定剧本只改一个决定。'],
     ['胜负','周五日终仍可支付、信任大于零就通关。日终自有现金低于 200 万是内部预警，不是违约。到期包销款不足按整笔支付失败处理，或信任降到零，则提前结束。客户资金永远不能调用。'],
@@ -62,14 +47,6 @@ const dutyGame=(()=>{
     ['计息','按 360 天简单计息，放款或借入当天起算，周内按累计天数四舍五入至元。拆借 7 天，周内只计已发生利息，下周还本付息；不模拟周末、税费和信用减值。'],
     ['职责边界','玩家统筹多个有权岗位，假定各业务已满足准入、审批和合规要求。暂缓选项代表例行流程，不是跳过法定核查。金额、时点、阈值、费率均为教学假设，不是广发证券制度或实盘指令。']
   ])}</details>`}
-  function heading(s,a){
-    const day=a.day-(slot.night?1:0);
-    return `<div class="duty-head"><div><p class="kicker"><span class="company-prefix">澄川证券 · 虚构模拟　/　</span>${s.title}${s.mode===3?' #'+s.seed:''}</p><h1>今晚能平吗？</h1></div><div class="duty-days">${D.days.map((dayName,i)=>`<span ${day===i?'aria-current="step"':''} class="${i<day?'closed':''}">${i<day?'✓ ':''}${dayName}</span>`).join('')}</div>${btn('menu','切换剧本','text-link')}</div>`;
-  }
-  function stats(a){
-    const v=[['自有现金',money(a.cash),a.cash<200?'⚠ 低于内部线':'内部缓冲线 200 万'],['客户结算资金','3,200 万','独立存管 · 不可动用'],['经营贡献',unitProfit(D.profit(a)),`其中服务费应收 ${money(a.receivable)}`],['客户信任',`${a.trust} / 100`,`${a.errors.length} 项未结 · ${a.warnings} 次预警`]];
-    return `<div class="duty-stats">${v.map(([t,n,m],i)=>`<div><small>${t}</small><strong>${n}</strong><span ${i===0&&a.cash<200?'class="duty-alert"':''}>${m}</span></div>`).join('')}</div>`;
-  }
   function forecast(s,a){
     const p={...a.p,...slot.draft},d=a.day,loan=D.amount(p,'loan'),share=D.share(p);
     const reserve=D.amount(p,'reserve1')||D.amount(p,'reserve2');
@@ -78,9 +55,8 @@ const dutyGame=(()=>{
     const min=before-share*(known?s.allot:high),max=before-share*(known?s.allot:low);
     let alert='';
     if(known&&min<0&&d>=2&&d<=3&&!(slot.rank>=3)){
-      const gap=slot.rank===2||slot.silent?'请复算缺口':`缺 ${money(-min)}`;
-      alert=d===3?`到期支付不足 · ${gap}。已过次日筹资窗口，日结后可改一步重演。`:
-        `${gap} · ${reserve?'拆借已锁定，不能追加。日结后可在复盘改签。':'今天是最后筹资日。请在司库预约，明天才到账。'}`;
+      const gap=slot.rank===2||slot.silent?'周四的钱可能不够，再算一遍':`${d===3?'今天':'周四'}还差 ${money(-min)}`;
+      alert=`${gap}。${d===3?'现在借，已经来不及了。':reserve?'这周已经借过一次，不能再借。':'今天是最后的借钱机会，去找沈青。'}`;
     }
     return {p,d,loan,share,reserve,low,high,min,max,alert};
   }
@@ -97,34 +73,6 @@ const dutyGame=(()=>{
   function balance(a){return `<details class="duty-ledger"><summary>查账 · 资产、负债和损益</summary>${textData([
     ['自有现金',money(a.cash)],['已融出本金',money(a.loan)],['拆借负债',money(a.debt)],['余股市值',unitProfit(a.stock*10000+a.mark)],['服务费应收',money(a.receivable)],['融出利息',`${number(a.interest)} 元`],['拆借利息',`${number(a.cost)} 元`],['余股浮盈亏',`${signed(a.mark)} 元`],['经营贡献',`${number(a.fees)} + ${number(a.interest)} − ${number(a.cost)} + (${signed(a.mark)}) = ${number(D.profit(a))} 元`],['遗留差错',a.errors.map(id=>D.issues[id]).join('、')||'无']
   ])}</details>`}
-  function consequence(t,a){
-    const k=slot.draft[t.id]||0;
-    if(t.id==='loan')return ['不放款 · 无利息 · 信任 −7','周二 −300 万 · 每日约 500 元利息 · 信任 +3','周二 −400 万 · 每日约 667 元利息 · 信任 +8'][k];
-    if(t.id==='issue')return k?`周四承接 ${k*50}% 余股 · 有跌价风险 · 下周收 ${money(100*k)}`:'放弃报酬，避免余股跌价与交款压力';
-    if(t.id.startsWith('reserve'))return k?`${D.days[a.day+1]}到账 +${k*100} 万 · 等额负债 · 7 天息约 ${number(Math.round(k*1000000*.03*7/360))} 元`:'不产生新负债 · 也没有备用款到账';
-    if(t.id==='fund')return k?'双人核验 · 信任 +6 · 不产生交易':'周三才核验，若错配可能面临客诉';
-    if(t.id==='pb')return k?'周四交付才记应收 · 回报积压会影响验收':'不接单 · 省下两点人手';
-    if(t.id==='survey')return k?'明天缩小包销付款估计范围，不保证余股价格':'估计区间较宽，需自行预留资金';
-    if(t.id==='patch'||t.id==='feed')return k?'保障周四回报，今日少两点人手':'回报若积压，需临时调人补核';
-    if(t.id==='call'||t.id==='visit'||t.id==='brief')return k?`信任最多 +${t.id==='brief'?12:8} · 差错仍需另行核对`:'无额外信任加分';
-    if(t.id==='renew')return k?'交付通过 +8 万应收；有遗留则信任 −12':'本周放弃续签收入';
-    if(t.id==='limit')return k?'复核可避免周五估值争议 · 不收回本金':'周五可能因担保品估值产生争议';
-    if(t.id==='fix')return k?'阻止份额投诉 · 信任 +2':'今天不补核将收到投诉';
-    if(t.id==='repair')return k?'恢复回报与机构交付条件':'未补回报将损失信任，并影响机构交付';
-    if(t.id==='check')return k?'提前完成抽检 · 减轻周五负担':'明天再检需两点人手';
-    if(t.id==='review')return k?'复核持仓 · 不规避价格波动':'留下估值复核任务';
-    return k?'处理该项差错 · 不追回已失去的收入':'遗留影响控制评分、客户信任与续签';
-  }
-  function desk(s,a){
-    const list=D.tasks(s,a),plan=slot.draft,ap=3-D.used(list,plan);
-    return `<div class="dispatch"><div><b>${D.days[a.day]}　09:00</b><span>晨会消息</span></div><p>${D.news(s,a)}</p></div>
-    <div class="duty-desk"><section><div class="section-h"><h2>今日排班</h2><span class="points" aria-live="polite">剩余 ${ap} / 3 点 ${'●'.repeat(ap)}${'○'.repeat(3-ap)}</span></div><p class="micro">点选方案，收班前可以改。点数不足时，先撤回其他安排。</p>
-    ${list.map(t=>`<article class="duty-job"><div><span>${t.dept}</span><h3>${t.title}</h3></div><p>${t.body}</p>${D.plain(t.id)?`<p class="micro">${D.plain(t.id)}</p>`:''}<div class="duty-actions" role="group" aria-label="${t.title}">${t.options.map((o,i)=>{
-      const k=plan[t.id]||0;
-      return btn('pick',`${o.label} <small>${costs(o.cost)}</small>`,'duty-pick',`data-id="${t.id}" data-choice="${i}" aria-pressed="${k===i}" ${o.cost>ap+t.options[k].cost?'disabled':''}`);
-    }).join('')}</div>${slot.rank===4?'':`<div class="impact" aria-live="polite">${consequence(t,a)}</div>`}</article>`).join('')}</section>
-    <aside>${schedule(s,a)}<div class="end-turn">${forecast(s,a).alert?`<p class="payment-alert" role="alert">⚠ ${forecast(s,a).alert}</p>`:''}${btn('commit',`确认排班 · ${D.days[a.day]}日结 ${icon('arrow')}`,'primary big',`data-day="${a.day}"`)}<small>未分配事项按左侧当前选项处理</small></div>${balance(a)}${historyList(a)}</aside></div>`;
-  }
   function historyList(a){return a.logs.length?`<details class="duty-ledger"><summary>回查往日流水 · ${a.logs.length} 天</summary>${a.logs.map(log=>`<h3>${D.days[log.day]} · 结余 ${money(log.cash)}</h3><ul>${log.events.map(t=>`<li>${t}</li>`).join('')}</ul>`).join('')}</details>`:''}
   function grade(a){
     if(!done(a))return `<div class="duty-grade"><strong>危机暂缓 · 尚未评分</strong><small>仅推演至${D.days[a.day-1]}，周五持仓估值和续签尚未结算。继续值班后再看最终成绩。</small></div>`;
@@ -138,22 +86,6 @@ const dutyGame=(()=>{
     if(s.ta)lines.push(['周一 → 周三','小林的份额',p.fund?'提前比对 TA 文件，渠道恢复显示。':p.fix?'第一天没查，周三补回映射花了两个行动点。':'两次错过核对窗口。即使事后销项，投诉造成的信任损失也不会自动恢复。']);
     if(s.lag)lines.push(['周一 → 周四','回报链路',p.patch||p.feed?'提前处理了压测信号，周四有备线保障。':a.missing?'支付失败，本次模拟终止。':p.repair?'周初没演练，周四用两个行动点补回成交记录。':'未处理回报积压。交易状态不明不代表没有成交。']);
     return `<section class="trace"><h2>沿时间倒查</h2><ol>${lines.map(([day,label,text])=>`<li><small>${day}</small><b>${label}</b><p>${text}</p></li>`).join('')}</ol></section>`;
-  }
-  function voice(s){
-    const v=Bonds.night(s,slot.plans);
-    return v?`<p class="murmur"><b>${v.name}</b>${v.line}${v.echo?`<span>${v.echo}</span>`:''}</p>`:'';
-  }
-  function receipt(s,a){
-    const log=a.logs.at(-1),end=done(a),d=a.day-1;
-    const title=a.reason|| (log.warning?'钱付出去了，缓冲不够了':end?'本周交班成功':'今日账已核对');
-    const labels=D.tasks(s,D.play(s,slot.plans.slice(0,d))).map(t=>`${t.id.startsWith('close_')?D.issues[t.id.slice(6)]:t.dept}：${t.options[a.p[t.id]||0].label}`);
-    const causes=[['wm-margin','为什么担保品不能拿来付款？'],['ib-equity-a','包销余股与承销收入怎么区分？'],['ops-treasury-liquidity','司库怎么安排到期款？'],['wm-product-sales','扣款和 TA 确认是同一件事吗？'],['ops-clearing','回报少了一条能直接重发吗？']];
-    return `<div class="duty-night"><div><div class="shift-kicker">${D.days[d]}　18:30　/　结算回执</div><h2>${title}</h2><p>自有现金 ${money(log.opening)} → ${money(a.cash)}　·　信任变化 ${signed(log.delta)}</p></div>${skyline(true)}</div>
-    <div class="duty-desk"><section><h2>${D.days[d]}的决定</h2><p class="micro">${labels.join('　/　')}</p>${voice(s)}<ul class="duty-receipt">${log.events.map(e=>`<li>${e}</li>`).join('')}</ul>
-    ${end?grade(a):btn('next',`接班 · ${D.days[a.day]} ${icon('arrow')}`,'primary big')}
-    </section><aside>${balance(a)}${historyList(a)}${end?`<div class="actions">${btn('again','同一周重开')}${btn('menu','换一周','text-link')}</div>`:'<p class="micro">每晚只结算一次。收班不改变下周的到账日。</p>'}</aside></div>
-    ${end?`${trace(s,a)}<section class="postmortem"><div class="section-h"><h2>改一步重演</h2><small>锁定行情与事件，只替换一个决定</small></div>${replayForm(s)}<div id="replay-result" aria-live="polite">${comparison(a)}</div></section>
-    <section class="reading"><h3>把这周的事放回业务地图</h3>${causes.map(([id,label])=>`<a href="#lesson/${id}">${label} ${icon('arrow',16)}</a>`).join('')}</section>`:''}`;
   }
   function replayForm(s){
     const list=[];
@@ -173,6 +105,14 @@ const dutyGame=(()=>{
     if(slot.passed||alt.reason||(slot.rank===3&&slot.changed))return false;
     return !done(alt)||(slot.rank>0&&slot.rank<4&&!slot.practice);
   }
+  // 真的回到那一天：改掉那个决定，后面的日子重新过。
+  const canRewind=()=>!(slot.rank&&slot.passed)&&!(slot.rank===3&&slot.changed);
+  function rewind(value){
+    const [d,task,k]=value.split(':');
+    slot.draft={...slot.plans[d],[task]:Number(k)};slot.plans=slot.plans.slice(0,d);
+    slot.night=false;slot.changed=true;if(slot.rank===4)slot.practice=true;
+    preview=null;sel='';said='';
+  }
   function comparison(a){
     if(!preview)return `<p class="note">${a.missing?`周四付款缺 ${money(a.missing)}，从周一授信与周二承销开始倒查。`:a.warnings?'试试减少早先的资金承诺，或在付款日前预约资金。':'试试交换业务规模和客户服务，看看哪一天的结余与信任会改变。'}</p>`;
     const alt=preview.state;
@@ -190,77 +130,245 @@ const dutyGame=(()=>{
     <details><summary>重演流水与原因</summary>${alt.logs.map(log=>`<p><b>${D.days[log.day]}</b>　${log.events.join(' ')}</p>`).join('')}</details>
     ${allowAdopt(alt)?btn('adopt',slot.rank===4?'仅练习 · 继续值班':done(alt)?'采用新排班并核对晋级':'采用重演结果，继续值班'):'<small>本次只供试算，不覆盖原局或改变段位。</small>'}`;
   }
-  function page(){
+  const {face,todo,gauge}=officeUI;
+  const roomOf=id=>tradingFloor.jobRoom[id];
+  const hidden=()=>slot.silent||slot.rank>=2;
+  const weekName=s=>slot.daily?`每日一局 · ${S.label(slot.daily)}`:s.title;
+  function lobby(id){
+    const invite=S.parse(id),today=S.today(),mine=diary[today],days=streak(),c=slot?.career||Ladder.fresh(),next=Ladder.levels[c.level-1];
+    const resume=slot&&D.play(D.scenario(slot.mode,slot.seed),slot.plans);
+    const hero=invite&&id!=='daily'?`<small>${invite.daily?`每日一局 · ${S.label(invite.daily)}`:'朋友发来的一局'}</small><h1>${invite.rival==null?'这一局，你能撑到周五吗？':`对方说，这一局拿了 ${invite.rival} 分`}</h1><p>同一家公司，同样的五天。${invite.rival==null?'':'你呢？'}</p>${btn('invite',`接受挑战 ${icon('arrow')}`,'primary big',`data-link="${esc(id)}"`)}`
+      :`<small>澄川证券 · 值班经理</small><h1>今晚能平吗？</h1><p>1,000 万，五个晚上。<br>今天答应的事，过几天才来敲门。</p>
+      <div class="hero-go">${resume?btn('resume',done(resume)?'看上一局结果':`继续 · ${D.days[resume.day-(slot.night?1:0)]}`,id==='daily'?'secondary':'primary big'):btn('train',`开始值班 ${icon('arrow')}`,id==='daily'?'secondary':'primary big')}
+      ${btn('daily',`今日之局<small>${S.label(today)} · ${mine?`你的成绩 ${mine.grade==='×'?'没撑过去':`${mine.points} 分`}`:'所有人同题'}</small>`,id==='daily'?'primary big':'secondary')}</div>${days>1?`<small>已经连续值班 ${days} 天</small>`:''}`;
+    return `<div class="war-stage is-intro is-lobby"><div class="office-view"><div class="shot hero">${hero}</div></div></div>
+    <section class="duty-ranks"><div class="section-h"><h2>一步步升职</h2><small>${next?`现在是第 ${c.level} 阶 · ${next.name}`:'四阶全过 · 当家'}${c.level>=4?`　连胜 ${c.streak}/2`:''}</small></div>
+      <ol class="rank-track">${Ladder.levels.map((l,i)=>`<li ${i+1===c.level?'aria-current="step"':''}><small>${i+1<c.level?'✓ 已通过':i+1===c.level?'现在考这一阶':'还没解锁'}</small><h3>${l.name}</h3><p>${l.goal}</p></li>`).join('')}</ol>
+      ${next?`<div class="train-go">${btn('train',`${c.streak?'挑战第二周':'去考'} · ${next.name} ${icon('arrow')}`,'primary')}<p>${next.guide}</p></div>`:''}</section>
+    <div class="section-h free-heading"><h2>随便挑一周</h2></div>
+    <div class="shift-scenarios">${D.weeks.map(([name],i)=>`<section><h3>${name}</h3><p>${['一笔借款，撞上一笔冷门新股。','没人要新股，要付的钱最多。','客户还在生气，差错又多。','什么都可能发生。'][i]}</p>${btn('start',`开始 ${icon('arrow')}`,'secondary',`data-mode="${i}"`)}</section>`).join('')}</div>
+    <a class="history-door" href="#history"><span>历史现场</span><b>如果那天是你值班？三起真实发生过的事故。</b><span>进入现场 ${icon('arrow',18)}</span></a>`;
+  }
+  const frames=[
+    [['dutyFirm'],'这五天，公司的钱归你管','公司自己有 1,000 万现金。借给谁、付给谁，你来定。'],
+    [['dutyAsk'],'有人来借钱','老周想借钱买股票。借给他，有利息，客户也高兴；可这笔钱，这周回不来。'],
+    [['dutyIssue'],'有人请你兜底','一家公司要卖新股。帮它卖，有报酬；可卖不掉的，得你们自己掏钱买下。'],
+    [['dutyLate'],'麻烦在于，钱总是晚到','周四就要付钱，报酬下周才收得到。缺钱得提前一天去借。'],
+    [['fork','多接生意','周四可能付不出钱','少接生意','客户会一个个走掉'],'难就难在这里','而且每天只有 3 份人手，不可能每件事都管。']
+  ];
+  function intro(){
+    const last=beat>=frames.length,f=frames[beat];
+    return `<div class="shot" aria-live="polite">${last?`<h1>到周五，办妥这几件事</h1><ul class="aims">${S.goals(D.start(D.scenario(slot.mode,slot.seed))).map(g=>`<li><b>${g.short}</b>${g.text}</li>`).join('')}</ul>${btn('enter',`${recall?'回到值班室':'开始值班'} ${icon('arrow')}`,'primary big')}`
+      :`<small>${beat?'':'澄川证券 · 虚构的公司，真实的难处'}</small>${historyArt.draw(f[0],f[1])}<h1>${f[1]}</h1><p>${f[2]}</p>${btn('beat',`继续 ${icon('arrow')}`,'primary big')}`}
+      <div class="dots" aria-hidden="true">${[...frames,0].map((_,i)=>`<i class="${i===Math.min(beat,frames.length)?'on':''}"></i>`).join('')}</div>${last?'':btn('skip','跳过','text-link')}</div>`;
+  }
+  const hands=n=>`<span class="hands" role="img" aria-label="剩 ${n} 份人手">${[0,1,2].map(i=>`<i class="${i<n?'on':''}"></i>`).join('')}</span>`;
+  // 金库水位：实心是现在的钱，浅色是周四付完之后；红线是 200 万。
+  function tank(s,a){
+    const f=forecast(s,a),show=!hidden()&&a.day<4,pct=n=>Math.max(0,Math.min(100,n/12));
+    const rest=f.min===f.max?`${number(f.min)} 万`:`${number(f.min)} 到 ${number(f.max)} 万`;
+    const bad=show&&f.min<0,thin=show&&f.min<200;
+    return `<div class="tank ${bad?'bad':thin?'thin':''}"><b>金库 <span data-roll="cash">${number(a.cash)}</span> 万</b><div class="pool" role="img" aria-label="金库 ${a.cash} 万${show?`，周四付完剩 ${rest}`:''}"><u style="width:${pct(a.cash)}%"></u>${show?`<s style="width:${pct(f.min)}%"></s>`:''}<em style="left:${pct(200)}%"></em></div>
+      <span>${!show?'红线是 200 万':a.day===3?(f.min<0?`今天还差 ${number(-f.min)} 万`:`今天付完，剩 ${rest}`):f.max<0?`照现在的安排，周四差 ${number(-f.max)} 万`:f.min<0?'照现在的安排，周四可能不够付':`照现在的安排，周四付完剩 ${rest}`}</span></div>`;
+  }
+  const cost=n=>n?`${n} 份人手`:'不用人手';
+  function bar(s,a){
+    const list=D.tasks(s,a),plan=slot.draft,ap=3-D.used(list,plan),t=list.find(x=>x.id===sel),alert=forecast(s,a).alert;
+    const warn=alert?`<p class="payment-alert" role="alert">${alert}</p>`:'';
+    const news=said?`<p class="aside">${said}</p>`:'';
+    if(t){
+      const q=S.ask(s,a,t),who=S.crew[roomOf(t.id)],k=plan[t.id];
+      return `${face(who[0])}<div>${news}<small>${who[0]} · ${who[1]}</small><p>${q.line}</p>${warn}</div>
+        <div class="choices" role="group" aria-label="${q.tip}">${t.options.map((o,i)=>btn('pick',`<b>${q.opts[i][0]}</b>${slot.rank===4?'':`<span>${q.opts[i][1]}</span>`}<small>${cost(o.cost)}</small>`,'deal',`data-id="${t.id}" data-choice="${i}" aria-pressed="${k===i}" ${o.cost>ap+t.options[plan[t.id]||0].cost?'disabled':''}`)).join('')}</div>`;
+    }
+    const wait=list.filter(x=>plan[x.id]===undefined).length;
+    const words=!Object.keys(plan).length?S.dawn(s,a):!ap?`3 份人手都派出去了。${wait?`还有 ${wait} 个人，今天只能等。`:''}`:wait?`还有 ${wait} 个人在等你。`:'该听的都听了。';
+    return `<span class="face">你</span><div>${news}<p>${words}</p>${warn}</div>${Object.keys(plan).length?btn('commit',`收工，看今晚 ${icon('arrow')}`,'primary',`data-day="${a.day}"`):''}`;
+  }
+  function stage(s,a){
+    const list=D.tasks(s,a),ap=3-D.used(list,slot.draft),danger=forecast(s,a).alert;
+    return `<h1 class="sr">今晚能平吗？${D.days[a.day]}</h1><div class="war-stage duty-stage ${danger?'shaken':''}">
+      <div class="hud"><time><b>${D.days[a.day]}</b><small>${hands(ap)}剩 ${ap} 份人手</small></time>${todo(S.goals(a))}<div class="gauges">${gauge('信任',a.trust,a.trust<45,`客户信任 ${a.trust}/100`)}</div></div>
+      ${tank(s,a)}
+      <div class="office-view">${list.map(t=>{const k=slot.draft[t.id],q=S.ask(s,a,t),r=roomOf(t.id);return `<button type="button" class="room-pin say ${k===undefined?'':k?'assigned':'quiet'}" data-game="talk" data-task="${t.id}" data-room="${r}" aria-label="${S.crew[r][0]}：${q.tip}${k===undefined?'':`，已选${q.opts[k][0]}`}"><i>${k?'✓':S.crew[r][0].slice(-1)}</i>${k===undefined?q.tip:q.opts[k][0]}</button>`}).join('')}</div>
+      <div class="war-bar" aria-live="polite" tabindex="-1">${bar(s,a)}</div></div>
+    ${mission(s,a)}
+    <div class="war-actions">${btn('story','到底怎么玩？重看开头')}${Object.keys(slot.draft).length&&!sel?'':btn('commit',Object.keys(slot.draft).length?'不等别人了，收工':'今天谁也不见，直接收工','secondary',`data-day="${a.day}"`)}${btn('boss','老板来了','text-link','title="快捷键 B"')}${btn('menu','离开','text-link')}</div>
+    <details class="more" ${opening}><summary>更多：账本、业务原文、规则</summary><div class="duty-desk"><section><h2>他们说的，用行话怎么讲</h2>${list.map(t=>`<h3>${t.title}</h3><p>${t.body}</p>${D.plain(t.id)?`<p class="micro">${D.plain(t.id)}</p>`:''}`).join('')}${rules()}</section>
+      <aside>${slot.rank?'':btn('guidance',slot.silent?'显示周四余款':'隐藏周四余款，自己算','text-link')}${schedule(s,a)}${balance(a)}${historyList(a)}</aside></div></details>`;
+  }
+  function mission(s,a){
+    if(!slot.rank)return slot.rival==null||done(a)?'':`<p class="mission">对方说自己拿了 <b>${slot.rival} 分</b>。</p>`;
+    const r=slot.rank,c=slot.career,l=Ladder.levels[r-1];
+    const verdict=!done(a)?'':slot.passed?(r===4&&c.level===4?'第一周过了，再过一个随机周':'这一阶，通过'):slot.practice?'这局是练习，不算升职':'这次没通过';
+    return `<div class="mission"><b>${l.name}考核</b>　${l.goal} ${verdict?`<strong>${verdict}</strong>`:''}
+      ${verdict?`<p>${Ladder.objectives(r,s,a).map(([name,pass])=>`${pass?'✓':'×'} ${name}`).join('　')}</p>`:''}
+      ${verdict&&!slot.passed&&c.misses>=2&&c.clue?`<p>带教复盘：${esc(c.clue)}</p>`:''}
+      ${verdict&&c.level<=4?btn('train',slot.passed?'继续升职 →':'再考一次 →','text-link'):''}</div>`;
+  }
+  function voice(s){
+    const v=Bonds.night(s,slot.plans);
+    return v?`<p class="murmur"><b>${v.name}</b>${v.line}${v.echo?`<span>${v.echo}</span>`:''}</p>`:'';
+  }
+  function night(s,a){
+    const log=a.logs.at(-1),n=S.night(s,a),was=a.logs.at(-2)?.trust??s.trust,delta=(x,unit)=>x?`<em class="${x<0?'down':'up'}">${signed(x)}${unit}</em>`:'<em>没变</em>';
+    return `<div class="war-stage is-intro is-dusk"><div class="office-view"><div class="shot tonight" aria-live="polite"><small>${D.days[log.day]} · 晚上</small>${n.pic?historyArt.draw(n.pic,n.title):''}<h1>${n.title}</h1>${n.text?`<p>${n.text}</p>`:''}
+      <div class="tally"><div><small>金库</small><b><span data-roll="cash">${number(a.cash)}</span> 万</b>${delta(a.cash-log.opening,' 万')}</div><div><small>客户信任</small><b><span data-roll="trust">${a.trust}</span></b>${delta(a.trust-was,'')}</div></div>
+      ${voice(s)}${btn('next',`${D.days[a.day]}，继续 ${icon('arrow')}`,'primary big')}</div></div></div>
+    <div class="war-actions">${btn('boss','老板来了','text-link','title="快捷键 B"')}${btn('menu','离开','text-link')}</div>
+    <details class="more" ${opening}><summary>更多：今晚的流水</summary>${receipt(log)}${balance(a)}</details>`;
+  }
+  const receipt=log=>`<ul class="duty-receipt">${log.events.map(e=>`<li>${e}</li>`).join('')}</ul>`;
+  function ending(s,a){
+    const g=D.score(a),[name,note]=S.style(s,a,slot.plans),t=S.turn(s,slot.plans),points=S.worth(a),n=S.night(s,a),tiles=S.tiles(a);
+    const icons={good:'✓',warn:'!',bad:'✗',gone:''},words={good:'平安',warn:'有险情',bad:'出事了',gone:'没走到'};
+    const causes=[['wm-margin','为什么客户押的股票不能拿来付款？'],['ib-equity-a','卖剩的新股和报酬，怎么分开算？'],['ops-treasury-liquidity','到期的钱，专业的人怎么安排？'],['wm-product-sales','扣了款，为什么份额还没到？'],['ops-clearing','成交消息少了一条，能重发吗？']];
+    return `<div class="finale ${a.reason?'lost':''}"><small>${weekName(s)}</small>
+      ${a.reason?`<h1>${n.title}</h1><p>倒在${D.days[a.day-1]}。${n.text}</p>`:`<h1 class="stamp" aria-label="${g.grade} 级，${g.points} 分"><b>${g.grade}</b><span>${g.points}<small>分</small></span></h1>`}
+      <h2>「${name}」</h2><p>${note}</p>
+      <ol class="tiles">${tiles.map((k,i)=>`<li class="${k}"><i aria-hidden="true">${icons[k]}</i>${D.days[i]}<span class="sr">${words[k]}</span></li>`).join('')}</ol>
+      ${a.reason?'':`<p>胜过 <b>${S.beat(s,points)}%</b> 的随机值班<small>同一周，让电脑乱点 300 次</small></p>`}
+      ${slot.rival==null?'':`<p class="duel">${a.reason||points<slot.rival?`对方说的 ${slot.rival} 分，还没追上`:points===slot.rival?`和对方说的一样，${points} 分`:`赢了。对方说的是 ${slot.rival} 分`}</p>`}
+      ${todo(S.goals(a),true)}
+      <div class="hero-go">${btn('share','晒战绩','primary big')}${btn('again','同一局再来','secondary')}${btn('menu','换一局','text-link')}</div></div>
+    ${t?`<div class="turning"><p>${D.days[t.day]}，${t.who}问你「${t.tip}」。你选了「${t.from}」。<br>${t.saved?`如果选「${t.to}」，就不会倒在${D.days[a.day-1]}。`:`如果选「${t.to}」，能多拿 ${t.gain} 分。`}</p>${canRewind()?btn('rewind',`回到${D.days[t.day]}，改成「${t.to}」`,'primary',`data-key="${t.day}:${t.id}:${t.k}"`):btn('road','看看那条路','secondary',`data-key="${t.day}:${t.id}:${t.k}"`)}</div>`:'<div class="turning"><p>一步一步倒回去试过了：没有哪个决定，单独改掉就能更好。</p></div>'}
+    ${voice(s)}${mission(s,a)}
+    <details class="deep" ${opening}><summary>看细账：分数、流水、改一步重演</summary>
+    ${grade(a)}${trace(s,a)}<section class="postmortem"><div class="section-h"><h2>改一步重演</h2><small>行情和事件不变，只换一个决定</small></div>${replayForm(s)}<div id="replay-result" aria-live="polite">${comparison(a)}</div></section>
+    <section><h2>最后一晚的流水</h2>${receipt(a.logs.at(-1))}${balance(a)}${historyList(a)}</section></details>
+    <section class="reading"><h3>想多懂一点</h3>${causes.map(([id,label])=>`<a href="#lesson/${id}">${label} ${icon('arrow',16)}</a>`).join('')}</section>`;
+  }
+  function page(id){
     const s=slot&&D.scenario(slot.mode,slot.seed),a=s&&D.play(s,slot.plans);
-    return `<div id="duty">${storeOK?'':'<p class="warning">当前无法读取或保存本机游戏记录，请勿刷新。</p>'}${!a||menu?cover():heading(s,a)+mission(s,a)+stats(a)+(slot.night?receipt(s,a):desk(s,a))+rules()}<p class="micro duty-footer">纯教学模拟 · 不连接真实账户 · 游戏单独存档，教材重置不清除此局。</p></div>`;
+    const body=!a||menu||id?lobby(id):!slot.met||recall?`<div class="war-stage is-intro"><div class="office-view">${intro()}</div></div>`:!slot.night?stage(s,a):done(a)?ending(s,a):night(s,a);
+    return `<div id="duty">${storeOK?'':'<p class="warning">当前无法读取或保存本机游戏记录，请勿刷新。</p>'}${body}<p class="micro duty-footer">虚构的公司和人物，纯教学模拟，不连接真实账户。</p></div>`;
   }
   function mount(){
-    const lobby=!slot||menu,night=!lobby&&slot.night;
-    const s=slot&&D.scenario(slot.mode,slot.seed);
-    const state=lobby?null:D.play(s,slot.plans);
-    const morning=night?D.play(s,slot.plans.slice(0,-1)):state;
-    officeUI.show({lobby,night,day:morning?.day||0,jobs:lobby?[]:D.tasks(s,morning),
-      choices:lobby?{}:night?slot.plans.at(-1):slot.draft,cash:state?.cash??1000,
-      warning:state?.cash<200||!!state?.reason,errors:state?.errors||[],missing:state?.missing||0,
-      danger:!lobby&&!night&&!!forecast(s,state).alert,
-      points:!lobby&&!night?3-D.used(D.tasks(s,morning),slot.draft):0,
-      redraw(){main.innerHTML=page();mount()}});
+    const box=main.querySelector('#duty .war-stage');if(!box||!slot&&!box.classList.contains('is-lobby'))return;
+    const s=slot&&D.scenario(slot.mode,slot.seed),a=s&&D.play(s,slot.plans),work=box.classList.contains('duty-stage');
+    const mark=work?`${slot.seed}/${a.day}`:'';
+    officeUI.host(box,{night:!work,active:work&&sel?roomOf(sel):-1,cash:a?.cash??1000,warning:!!a&&(a.cash<200||box.classList.contains('shaken')),keepView:work&&shown===mark,redraw:()=>draw()});
+    shown=mark;
+    if(box.classList.contains('is-dusk')){
+      const log=a.logs.at(-1);
+      officeUI.count(box.querySelector('[data-roll=cash]'),log.opening,a.cash,number);
+      officeUI.count(box.querySelector('[data-roll=trust]'),a.trust-log.delta,a.trust,number);
+    }
+  }
+  function draw(focus,top){
+    officeUI.stop();main.innerHTML=page(current()[1]);mount();
+    const el=focus&&main.querySelector(focus);
+    (el||main).focus({preventScroll:true});
+    const table=main.querySelector('.duty-stage');
+    if(table)table.scrollIntoView({block:'start'});else if(top)window.scrollTo(0,0);
+  }
+  // 换局。会覆盖没打完的一局时先问一声。
+  function begin(next){
+    const career=slot?.career||Ladder.fresh(),live=slot&&!done(D.play(D.scenario(slot.mode,slot.seed),slot.plans));
+    const abandon=slot?.rank===4&&!slot.practice&&!slot.passed&&!slot.missed;
+    if((live&&(slot.plans.length||Object.keys(slot.draft).length)||abandon)&&!confirm(abandon?'这一局还没结束，放弃会中断连胜。确定换一局？':'上一局还没打完，换一局就不能继续了。确定？'))return false;
+    if(abandon){career.streak=0;career.lastSeed=null}
+    slot={rank:0,practice:false,daily:'',rival:null,met:!!slot?.met,plans:[],draft:{},night:false,career,...next};
+    menu=false;preview=null;beat=0;sel='';said='';recall=false;opening='';
+    if(current()[1])window.history.replaceState(null,'','#game');
+    return true;
+  }
+  const fresh=()=>1+Math.floor(Math.random()*999999);
+  function adopt(s){
+    slot.plans=preview.plans;slot.night=!!done(preview.state);slot.changed=true;
+    if(slot.rank===4)slot.practice=true;
+    Ladder.settle(slot);Bonds.afterWeek(s,preview.state);preview=null;sel='';said='';
+  }
+  function show(s,value){
+    const [d,task,k]=value.split(':');
+    preview={value,...D.replay(s,slot.plans,Number(d),task,Number(k))};
+  }
+  function dialog(cls,html){
+    main.querySelector('dialog.'+cls)?.remove();
+    const d=document.createElement('dialog');d.className=cls;d.innerHTML=html;
+    d.addEventListener('close',()=>d.remove());d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-close]'))d.close()});
+    main.querySelector('#duty').append(d);d.showModal();return d;
+  }
+  function share(s,a){
+    const text=S.brag(slot,s,a),url=shareCard.draw(slot,s,a),src=url.toDataURL('image/png');
+    const d=dialog('share',`<img src="${src}" alt="战绩卡"><div><pre>${esc(text)}</pre><div class="war-actions"><a class="primary" download="今晚能平吗-战绩.png" href="${src}">保存图片</a><button type="button" class="secondary" data-copy>复制文字</button><button type="button" class="secondary" data-send hidden>发给朋友</button><button type="button" class="text-link" data-close>关闭</button></div><p class="micro" role="status">图片在你的设备上生成。链接里只有这一局的题目和你的分数。</p></div>`);
+    const tip=d.querySelector('[role=status]');
+    d.querySelector('[data-copy]').onclick=async()=>{
+      try{await navigator.clipboard.writeText(text);tip.textContent='已复制，去粘贴吧。'}
+      catch{getSelection().selectAllChildren(d.querySelector('pre'));tip.textContent='浏览器不让自动复制，已替你选中，请手动复制。'}
+    };
+    url.toBlob(blob=>{
+      const file=blob&&new File([blob],'duty.png',{type:'image/png'}),send=d.querySelector('[data-send]');
+      if(!file||!navigator.canShare?.({files:[file]}))return;
+      send.hidden=false;send.onclick=()=>navigator.share({files:[file],text}).catch(()=>{});
+    });
+  }
+  // 老板键：把这一局的真实账目，换成一张看着很认真的表。
+  function boss(){
+    const s=slot&&D.scenario(slot.mode,slot.seed),a=s&&D.play(s,slot.plans),logs=a?.logs||[];
+    const rows=[['日期','期初头寸','期末头寸','净变动','服务指数','备注'],...logs.map(l=>[D.days[l.day],l.opening,l.cash,l.cash-l.opening,l.trust,l.warning?'低于内部线':'已核对']),...Array.from({length:16-logs.length},()=>Array(6).fill(''))];
+    dialog('boss',`<header>头寸日报_最终版_v7（改）.xlsx<button type="button" data-close>✕</button></header><p>文件　开始　插入　页面布局　公式　数据　审阅　视图</p><p class="fx">fx　=SUM(C2:C6)</p><table><thead><tr><th></th>${'ABCDEF'.split('').map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr><th>${i+1}</th>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table><footer>就绪　　按 Esc 回去</footer>`);
   }
   function click(el){
-    const {game:cmd,id,choice,mode,day}=el.dataset;
+    const {game:cmd,id,choice,mode,day,task,key:road,link}=el.dataset;
     if(!el.isConnected||el.disabled)return;
-    let focus='';
-    const opened=[...main.querySelectorAll('details')].map(d=>d.open);
-    if(cmd==='menu')menu=true;
-    if(cmd==='resume')menu=false;
-    if(cmd==='start'||cmd==='again'||cmd==='train'){
-      const career=slot?.career||Ladder.fresh();
-      const abandon=slot?.rank===4&&!slot.practice&&!slot.passed&&!slot.missed;
-      if(slot&&!confirm(abandon?'此局还未结束，放弃将中断训练连胜。确定换局？':'替换当前排班存档，保留训练段位和学习进度？'))return;
-      if(abandon){career.streak=0;career.lastSeed=null}
-      const rank=cmd==='train'?career.level:cmd==='again'?slot.rank:0;
-      const m=cmd==='again'?slot.mode:cmd==='train'?Ladder.levels[rank-1].mode:Number(mode);
-      let seed=cmd==='again'?slot.seed:1+Math.floor(Math.random()*999999);
-      if(cmd==='train'&&seed===career.lastSeed)seed=seed%999999+1;
-      const practice=cmd==='again'&&rank>0&&(rank===4||rank<career.level);
-      slot={mode:m,seed,plans:[],draft:{},night:false,career,rank,practice};
-      menu=false;preview=null;
-    } else if(slot){
-      const s=D.scenario(slot.mode,slot.seed),a=D.play(s,slot.plans);
-      if(cmd==='guidance')slot.silent=!slot.silent;
-      else if(cmd==='pick'){
-        slot.draft[id]=Number(choice);
-        focus=`[data-id="${id}"][data-choice="${choice}"]`;
-      }else if(cmd==='commit'){
-        if(slot.night||a.day!==Number(day))return;
-        const alert=forecast(s,a).alert;
-        if(alert&&!confirm(`${alert}\n仍要日结吗？取消可返回检查排班。`))return;
-        D.commit(s,a,slot.draft);
-        slot.plans.push(slot.draft);slot.draft={};slot.night=true;
-        Ladder.settle(slot);
-        Bonds.afterWeek(s,D.play(s,slot.plans));
-      }else if(cmd==='next'&&slot.night&&!done(a))slot.night=false;
-      else if(cmd==='fork'){
-        const value=$('#duty-fork').value,[d,task,k]=value.split(':');
-        preview={value,...D.replay(s,slot.plans,Number(d),task,Number(k))};
-        $('#replay-result').innerHTML=comparison(a);
-        $('#replay-result').tabIndex=-1;jumpTo($('#replay-result'));return;
-      }else if(cmd==='adopt'&&preview&&allowAdopt(preview.state)){
-        slot.plans=preview.plans;slot.night=!!done(preview.state);slot.changed=true;
-        if(slot.rank===4)slot.practice=true;
-        Ladder.settle(slot);Bonds.afterWeek(s,preview.state);preview=null;
-      }
+    opening=main.querySelector('.more,.deep')?.open?'open':'';
+    if(cmd==='boss')return boss();
+    if(cmd==='menu'){menu=true;recall=false;return draw('',true)}
+    if(cmd==='resume'){menu=false;if(current()[1])window.history.replaceState(null,'','#game');return draw('',true)}
+    if(['start','train','again','daily','invite'].includes(cmd)){
+      const career=slot?.career||Ladder.fresh();let next;
+      if(cmd==='start')next={mode:Number(mode),seed:fresh()};
+      if(cmd==='daily')next=S.parse('daily');
+      if(cmd==='invite')next=S.parse(link);
+      if(cmd==='again')next={mode:slot.mode,seed:slot.seed,daily:slot.daily,rival:slot.rival,rank:slot.rank,practice:slot.rank>0&&(slot.rank===4||slot.rank<career.level)};
+      if(cmd==='train'){let seed=fresh();if(seed===career.lastSeed)seed=seed%999999+1;next={mode:Ladder.levels[career.level-1].mode,seed,rank:career.level}}
+      if(!next||!begin(next))return;
+      saveSlot();return draw('',true);
     }
-    if(slot)saveSlot();
-    main.innerHTML=page();
-    if(cmd==='pick')officeUI.picked(id);
-    mount();
-    if(focus){main.querySelectorAll('details').forEach((node,i)=>node.open=opened[i]);$(focus).focus({preventScroll:true})}
-    else {main.focus({preventScroll:true});window.scrollTo(0,0)}
+    if(!slot)return;
+    const s=D.scenario(slot.mode,slot.seed),a=D.play(s,slot.plans);
+    let focus='',top=false;
+    if(cmd==='story'){recall=true;beat=0;focus='.shot .primary';top=true}
+    if(cmd==='beat'){beat++;focus='.shot .primary'}
+    if(cmd==='skip'){beat=99;focus='.shot .primary'}
+    if(cmd==='enter'){recall=false;slot.met=true;focus='.war-bar';top=true}
+    if(cmd==='guidance')slot.silent=!slot.silent;
+    if(cmd==='talk'){sel=task;said='';focus='.war-bar'}
+    if(cmd==='pick'){
+      const list=D.tasks(s,a),t=list.find(x=>x.id===id),q=S.ask(s,a,t);
+      slot.draft[id]=Number(choice);
+      said=`✓ ${S.crew[roomOf(id)][0]}：${q.opts[choice][0]}。${slot.rank===4?'':q.opts[choice][1]+'。'}`;
+      // 办完一件，自动换下一位还没听过、也还派得出人手的同事。
+      const ap=3-D.used(list,slot.draft);
+      sel=list.find(x=>slot.draft[x.id]===undefined&&x.options.some(o=>o.cost&&o.cost<=ap))?.id||'';
+      focus='.war-bar';
+    }
+    if(cmd==='commit'){
+      if(slot.night||a.day!==Number(day))return;
+      const alert=forecast(s,a).alert;
+      if(alert&&!confirm(`${alert}\n仍要收工吗？取消可以回去改。`))return;
+      D.commit(s,a,slot.draft);
+      slot.plans.push(slot.draft);slot.draft={};slot.night=true;sel='';said='';
+      const b=D.play(s,slot.plans);
+      Ladder.settle(slot);Bonds.afterWeek(s,b);logDaily(b);opening='';top=true;focus='.shot .primary';
+    }
+    if(cmd==='next'&&slot.night&&!done(a)){slot.night=false;opening='';focus='.war-bar';top=true}
+    if(cmd==='share')return share(s,a);
+    if(cmd==='fork'||cmd==='road'){
+      show(s,cmd==='road'?road:$('#duty-fork').value);opening='open';
+      if(cmd==='road')draw();else $('#replay-result').innerHTML=comparison(a);
+      $('#replay-result').tabIndex=-1;jumpTo($('#replay-result'));return;
+    }
+    if(cmd==='rewind'){if(!canRewind())return;rewind(road);opening='';top=true;focus='.war-bar'}
+    if(cmd==='adopt'&&preview&&allowAdopt(preview.state)){adopt(s);opening='';top=true}
+    saveSlot();draw(focus,top);
+    if(focus==='.war-bar'&&!top)main.querySelector('.war-bar')?.scrollIntoView({block:'nearest'});
   }
   function init(){
     main.addEventListener('click',e=>{const control=e.target.closest('#duty [data-game]');if(control)click(control)});
     main.addEventListener('change',e=>{if(e.target.id==='duty-fork'){preview=null;$('#replay-result').replaceChildren()}});
+    document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='b'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.isComposing&&current()[0]==='game'&&!document.querySelector('dialog[open]')&&!e.target.closest?.('input,select,textarea'))boss()});
   }
   return {page,init,mount};
 })();

@@ -1,0 +1,130 @@
+/* 五日值班：金库水位、选项、夜晚、终局与战绩。舞台沿用 history.css 的 .war-stage。 */
+#nav a[href='#history'] {color:var(--accent)}
+.duty-stage .hud time b {font-family:var(--serif);font-size:36px}
+.duty-stage .hud time small {display:flex;align-items:center;gap:7px;margin-top:5px;font-size:13px}
+.hands {display:inline-flex;gap:4px}
+.hands i {width:13px;height:13px;border-radius:50%;border:2px solid #ffc078}
+.hands .on {background:#ffc078}
+.tank {display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;padding:0 22px 13px;font-size:15px}
+.tank b {font-size:17px}
+.tank b span {display:inline-block;font:700 23px/1 var(--numbers);color:#ffc078}
+.pool {position:relative;height:22px;border-radius:7px;background:#ffffff1c;overflow:hidden}
+.pool u,.pool s {position:absolute;inset:0 auto 0 0;border-radius:7px;transition:width .6s cubic-bezier(.2,.8,.3,1)}
+.pool u {background:#b98a3f}
+.pool s {background:#ffc64f}
+.pool em {position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:#ff6f55}
+.tank.thin>span {color:#ffc9a0;font-weight:650}
+.tank.bad>span {color:#ffa58c;font-weight:750}
+.tank.bad .pool {box-shadow:0 0 0 2px #ff8a6b}
+.duty-stage .office-view {height:clamp(300px,44vh,560px)}
+.office-view .say.quiet {background:#dfe8e5}
+.duty-stage .war-bar {min-height:128px}
+.war-bar .choices {flex:0 1 auto;display:flex;gap:9px}
+.war-bar .deal {display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:3px;font-weight:500;min-width:128px;max-width:176px;padding:10px 14px;text-align:left;border-radius:9px;background:#ffcc65;color:#16343c;line-height:1.4}
+.deal b {font-size:17px;font-weight:750}
+.war-bar .deal small {margin:auto 0 0}
+.deal span {font-size:13px}
+.war-bar .deal small {font-size:12px;color:#5d4a17}
+.deal:hover:not(:disabled) {background:#ffe0a0}
+.deal[aria-pressed=true] {background:#a8f5cd}
+.war-bar .deal[aria-pressed=true] small {color:#1d5a45}
+.war-bar .deal:disabled {background:#4a6067;color:#c3d2cf;cursor:not-allowed}
+.war-bar .deal:disabled small {color:#c3d2cf}
+.war-bar .payment-alert {margin-top:8px;font-size:15px}
+.duty-stage+.mission,.duty-stage~.mission {margin-top:14px}
+.duty-desk h3 {margin-top:18px;font-size:17px}
+.duty-desk section>p {font-size:15px}
+.is-lobby .office-view {height:clamp(430px,62vh,640px)}
+.is-lobby canvas {opacity:.85;filter:none}
+.is-lobby .shot.hero {background:linear-gradient(#0c242ce0,#0c242c8c 55%,#0c242cd9)}
+.hero h1 {font-size:clamp(40px,7vw,84px);font-family:var(--serif)}
+.shot:not(:has(.hero-go)).hero h1 {font-size:clamp(30px,5vw,58px)}
+.hero-go {display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;margin-top:10px}
+.hero-go button {margin:0!important;min-height:58px;padding:10px 24px;font-size:18px}
+.hero-go button small {display:block;font-size:13px;color:inherit}
+.hero-go .secondary,.shot .secondary {background:#12313ad9;color:#fff9e7;border-color:#9fc0b8}
+.hero-go .secondary:hover {background:#28545f;color:#fff}
+.hero-go .text-link {color:#c4dcd5;font-size:15px;padding:0 8px}
+.duty-ranks {margin-top:28px}
+.shift-scenarios h3 {font:800 22px var(--serif)}
+.is-dusk .office-view {height:auto;min-height:clamp(480px,74vh,740px);display:grid}
+.is-dusk canvas {opacity:.6}
+.is-dusk .shot {position:relative;background:#0c242cc4;padding-block:34px}
+.is-dusk .comic {width:min(520px,100%)}
+.tally {display:flex;justify-content:center;gap:14px;flex-wrap:wrap}
+.tally>div {display:grid;gap:1px;min-width:190px;padding:12px 20px;border-radius:11px;background:#12313af0}
+.tally b {font:700 31px/1.2 var(--numbers);color:#fff9e7}
+.tally em {font-style:normal;font-size:15px;color:#c4dcd5}
+.tally .up {color:#8af0c0}
+.tally .down {color:#ffa58c}
+.shot .murmur {max-width:34em;text-align:left;border-color:#ffc078;font-size:18px}
+.shot .murmur b,.shot .murmur span {color:#c4dcd5}
+.finale {display:flex;flex-direction:column;align-items:center;gap:10px;padding:34px 22px;text-align:center;border-radius:14px;background:radial-gradient(ellipse at 50% 0,#2a5a66,#12313a 65%);color:#fff9e7}
+.finale.lost {background:radial-gradient(ellipse at 50% 0,#7c3a35,#331b2c 70%)}
+.finale p,.finale h1,.finale h2 {margin:0}
+.finale>small,.finale p,.finale p small,.stamp small {color:#d4e7df}
+.finale .duel {color:#fff9e7}
+.finale p {font-size:17px}
+.finale p small {display:block;font-size:13px}
+.finale h1 {font-size:clamp(30px,5vw,54px);color:#ffc078}
+.finale h2 {font-size:clamp(28px,4vw,44px);margin-top:6px}
+.stamp {display:flex;align-items:baseline;gap:20px;animation:stamp .5s cubic-bezier(.2,1.5,.4,1) backwards}
+.stamp b {font:800 clamp(90px,14vw,150px)/1 var(--serif)}
+.stamp span {font:700 clamp(48px,7vw,78px)/1 var(--numbers);color:#fff9e7}
+.stamp small {font-size:20px;margin-left:4px}
+@keyframes stamp {from{transform:scale(2.4) rotate(-9deg);opacity:0}}
+.tiles {list-style:none;display:flex;gap:10px;margin:10px 0;padding:0}
+.tiles li {display:grid;gap:5px;justify-items:center;font-size:13px;color:#d4e7df}
+.tiles i {display:grid;place-items:center;width:clamp(46px,9vw,66px);aspect-ratio:1;border-radius:11px;font:800 27px/1 sans-serif;color:#10313a;background:#2b4a52}
+.tiles .good i {background:#4ecb9a}
+.tiles .warn i {background:#ffc04d}
+.tiles .bad i {background:#f0654a}
+.duel {padding:7px 18px;border-radius:20px;background:#ffffff1c;font-weight:650}
+.finale .hero-go .primary {background:#ffcc65;color:#16343c;border-color:#ffcc65}
+.finale .hero-go .primary:hover {background:#ffe0a0}
+.turning {display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;margin:20px 0;padding:20px 24px;border-left:4px solid var(--accent);background:var(--tint)}
+.turning p {margin:0;flex:1 1 20em;font:650 19px/1.7 var(--serif)}
+.finale~.mission {margin-top:18px}
+dialog.share {width:min(860px,94vw);max-width:none;max-height:92vh;overflow:auto;border:0;border-radius:14px;padding:22px;background:var(--surface);color:var(--ink)}
+dialog.share[open] {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;align-items:center}
+dialog::backdrop {background:#07161bcc}
+.share img {width:100%;max-height:78vh;object-fit:contain;border-radius:10px}
+.share pre {white-space:pre-wrap;overflow-wrap:anywhere;font:16px/1.75 inherit;font-family:inherit;padding:14px 16px;border-radius:8px;background:var(--soft)}
+.share a.primary {display:inline-flex;align-items:center;text-decoration:none}
+dialog.boss {width:100vw;height:100vh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:auto;background:#fff;color:#222;font:14px/1.5 "Microsoft YaHei","PingFang SC",sans-serif}
+.boss header {display:flex;justify-content:space-between;align-items:center;padding:8px 16px;background:#1f7145;color:#fff}
+.boss header button {color:#fff;min-width:40px;min-height:32px}
+.boss p {margin:0;padding:8px 16px;border-bottom:1px solid #d6d6d6;color:#444;font-size:14px}
+.boss table {width:100%;white-space:nowrap;margin:0;border-collapse:collapse;font-size:14px;background:#fff}
+.boss th,.boss td {height:27px;padding:2px 9px;border:1px solid #d9d9d9;color:#222;background:#fff;text-align:left}
+.boss th {background:#f1f1f1;color:#666;font-weight:400;text-align:center}
+.boss footer {position:sticky;bottom:0;padding:5px 16px;background:#f1f1f1;color:#666;font-size:12px}
+@media(max-width:900px){
+  .duty-stage .war-bar {flex-wrap:wrap}
+  .war-bar .choices {flex:1 1 100%}
+  .war-bar .deal {flex:1;min-width:0;max-width:none}
+}
+@media(max-width:760px){
+  .tank {grid-template-columns:auto 1fr;gap:6px 12px;padding:0 14px 10px;font-size:14px}
+  .tank>span {grid-column:1/-1}
+  .tank b {font-size:15px}
+  .tank b span {font-size:19px}
+  .pool {height:16px}
+  .duty-stage .office-view {height:min(320px,40vh)}
+  .duty-stage .war-bar .face {width:38px;height:38px;font-size:18px}
+  .duty-stage .war-bar>div:first-of-type {flex:1 1 0}
+  .war-bar .choices {gap:6px}
+  .war-bar .deal {width:auto;padding:9px 10px}
+  .deal b {font-size:15px}
+  .deal span,.war-bar .deal small {font-size:12px}
+  .duty-stage .hud .todo {gap:4px;flex-wrap:nowrap}
+  .duty-stage .hud .todo li {font-size:12px;padding:3px 7px 3px 3px;gap:4px;white-space:nowrap}
+  .tally {gap:8px;width:100%}
+  .tally>div {min-width:0;flex:1;padding:10px}
+  .tally b {font-size:23px}
+  .finale {padding:24px 14px}
+  dialog.share[open] {grid-template-columns:1fr}
+  .share img {max-height:46vh}
+  .is-lobby .office-view {height:min(520px,68vh)}
+}
+@media(prefers-reduced-motion:reduce){.stamp,.pool u,.pool s {animation:none;transition:none}}
